@@ -37,3 +37,5 @@ npm run test:coverage
 ```
 
 Coverage reports are written to `server/coverage/lcov.info` and `web/coverage/lcov.info`. The GitHub Actions workflow sends both to SonarQube Cloud (US). Import the repository there, disable Automatic Analysis, and configure the repository's `SONAR_TOKEN` secret before running the workflow.
+
+<!-- smoke test: branch analysis -->
