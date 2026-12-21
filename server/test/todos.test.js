@@ -36,6 +36,19 @@ test("lists an empty store", async (t) => {
     assert.deepEqual(await response.json(), []);
 });
 
+test("returns the to-do count for empty and populated stores", async (t) => {
+    const request = await start(t);
+    const emptyResponse = await request("/count");
+    assert.equal(emptyResponse.status, 200);
+    assert.deepEqual(await emptyResponse.json(), { count: 0 });
+
+    await createTodo(request, title);
+    await createTodo(request, "Another task");
+    const populatedResponse = await request("/count");
+    assert.equal(populatedResponse.status, 200);
+    assert.deepEqual(await populatedResponse.json(), { count: 2 });
+});
+
 test("creates and lists a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);

@@ -7,6 +7,10 @@ export function createTodosRouter(store) {
         response.json(store.list());
     });
 
+    router.get("/count", (_request, response) => {
+        response.status(200).json({ count: store.list().length });
+    });
+
     router.delete("/", (request, response) => {
         if (request.query.done !== "true") {
             return response.status(400).json({ error: "Done must be true" });
