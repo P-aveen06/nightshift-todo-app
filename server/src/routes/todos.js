@@ -3,8 +3,15 @@ import { Router } from "express";
 export function createTodosRouter(store) {
     const router = Router();
 
-    router.get("/", (_request, response) => {
-        response.json(store.list());
+    router.get("/", (request, response) => {
+        const todos = store.list();
+        if (request.query.done === "true") {
+            return response.json(todos.filter((todo) => todo.done));
+        }
+        if (request.query.done === "false") {
+            return response.json(todos.filter((todo) => !todo.done));
+        }
+        return response.json(todos);
     });
 
     router.get("/count", (_request, response) => {
