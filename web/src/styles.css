@@ -33,6 +33,25 @@ h1 {
     margin: 0.4rem 0 1.25rem;
 }
 
+.todo-transfer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-block: 1rem;
+}
+
+.todo-transfer input[type="file"] {
+    max-width: 100%;
+}
+
+.transfer-hint {
+    flex-basis: 100%;
+    margin: 0;
+    color: #c1cce1;
+    font-size: 0.85rem;
+}
+
 .todo-form-row input {
     flex: 1;
     min-width: 0;

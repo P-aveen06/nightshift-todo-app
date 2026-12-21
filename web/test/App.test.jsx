@@ -61,6 +61,49 @@ test("filters between Active, Done and All", async () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
 
+test("exports the current tasks as JSON", async () => {
+    render(<App />);
+    await screen.findByText(active.title);
+    const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+    fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
+    const blob = createUrl.mock.calls[0][0];
+    expect(await blob.text()).toBe(JSON.stringify([
+        { title: active.title, done: false }, { title: done.title, done: true },
+    ], null, 2));
+    createUrl.mockRestore();
+});
+
+test("exports the current tasks as CSV", async () => {
+    render(<App />);
+    await screen.findByText(active.title);
+    const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(await createUrl.mock.calls[0][0].text()).toBe(`title,done\n"${active.title}",false\n"${done.title}",true`);
+    createUrl.mockRestore();
+});
+
+test("imports multiple tasks from JSON", async () => {
+    api.createTodo.mockImplementation(async (title) => ({ id: title, title, done: false }));
+    api.updateTodo.mockImplementation(async (id) => ({ id, title: id, done: true }));
+    render(<App />);
+    await screen.findByText(active.title);
+    const file = { name: "tasks.json", text: async () => JSON.stringify([
+        { title: "Imported one", done: false }, { title: "Imported two", done: true },
+    ]) };
+    fireEvent.change(screen.getByLabelText("Import"), { target: { files: [file] } });
+    expect(await screen.findByText("Imported one")).toBeInTheDocument();
+    expect(await screen.findByText("Imported two")).toBeInTheDocument();
+    expect(api.createTodo).toHaveBeenCalledTimes(2);
+});
+
+test("reports an invalid import", async () => {
+    render(<App />);
+    await screen.findByText(active.title);
+    const file = { name: "tasks.json", text: async () => "not json" };
+    fireEvent.change(screen.getByLabelText("Import"), { target: { files: [file] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid JSON");
+});
+
 test("shows a failed add and keeps the draft", async () => {
     api.createTodo.mockRejectedValue(new Error("Request failed"));
     render(<App />);
