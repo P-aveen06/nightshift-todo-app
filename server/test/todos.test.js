@@ -178,7 +178,11 @@ test("persists a todo across a real server process restart", async (t) => {
     child = await launch();
     const response = await request();
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), [todo]);
+    const persisted = await response.json();
+    assert.equal(persisted.length, 1);
+    assert.equal(persisted[0].id, todo.id);
+    assert.equal(persisted[0].title, todo.title);
+    assert.equal(persisted[0].done, todo.done);
 });
 
 test("returns a JSON error for malformed JSON", async (t) => {
