@@ -23,8 +23,8 @@ export function listTodos() {
     return request();
 }
 
-export function createTodo(title) {
-    return request("", jsonOptions("POST", { title }));
+export function createTodo(title, dueDate) {
+    return request("", jsonOptions("POST", { title, ...(dueDate ? { dueDate } : {}) }));
 }
 
 export function updateTodo(id, changes) {

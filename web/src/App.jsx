@@ -49,9 +49,9 @@ export default function App() {
         }
     }
 
-    function add(title) {
+    function add(title, dueDate) {
         return runChange(async () => {
-            const todo = await api.createTodo(title);
+            const todo = await api.createTodo(title, dueDate);
             setTodos((items) => [...items, todo]);
         });
     }

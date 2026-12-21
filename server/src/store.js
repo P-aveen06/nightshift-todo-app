@@ -5,12 +5,13 @@ export function createStore() {
         list() {
             return todos;
         },
-        create(title) {
+        create(title, dueDate) {
             const todo = {
                 id: todos.length + 1,
                 title,
                 done: false,
                 createdAt: new Date().toISOString(),
+                ...(dueDate ? { dueDate } : {}),
             };
             todos.push(todo);
             return todo;

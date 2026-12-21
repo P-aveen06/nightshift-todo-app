@@ -76,6 +76,16 @@ button[aria-pressed="true"], button[type="submit"] {
     overflow-wrap: anywhere;
 }
 
+.todo-list li.overdue {
+    background: #4a2730;
+    color: #ffd9dc;
+}
+
+.overdue-label {
+    font-weight: 700;
+    color: #ffb4ad;
+}
+
 .todo-title input:checked + span {
     text-decoration: line-through;
 }

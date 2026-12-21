@@ -36,6 +36,14 @@ test("lists an empty store", async (t) => {
     assert.deepEqual(await response.json(), []);
 });
 
+test("creates a to-do with an optional due date", async (t) => {
+    const request = await start(t);
+    const dueDate = "2099-12-31";
+    const response = await request("", json("POST", { title, dueDate }));
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).dueDate, dueDate);
+});
+
 test("creates and lists a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);

@@ -32,8 +32,28 @@ test("adds a to-do and clears the form", async () => {
     fireEvent.change(input, { target: { value: todo.title } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByRole("checkbox", { name: todo.title })).not.toBeChecked();
-    expect(api.createTodo).toHaveBeenCalledWith(todo.title);
+    expect(api.createTodo).toHaveBeenCalledWith(todo.title, "");
     expect(input).toHaveValue("");
+});
+
+test("adds and displays a due date", async () => {
+    const todo = { ...active, id: 3, title: draftTitle, dueDate: "2099-12-31" };
+    api.createTodo.mockResolvedValue(todo);
+    render(<App />);
+    const titleInput = screen.getByRole("textbox", { name: "New to-do" });
+    await waitFor(() => expect(titleInput).toBeEnabled());
+    fireEvent.change(titleInput, { target: { value: todo.title } });
+    fireEvent.change(screen.getByLabelText("Due date"), { target: { value: todo.dueDate } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByText(`Due: ${todo.dueDate}`)).toBeInTheDocument();
+    expect(api.createTodo).toHaveBeenCalledWith(todo.title, todo.dueDate);
+});
+
+test("highlights a past due todo as overdue", async () => {
+    api.listTodos.mockResolvedValue([{ ...active, dueDate: "2000-01-01" }]);
+    render(<App />);
+    expect(await screen.findByText("Overdue")).toBeInTheDocument();
+    expect(screen.getByText(active.title).closest("li")).toHaveClass("overdue");
 });
 
 test("toggles a to-do", async () => {
