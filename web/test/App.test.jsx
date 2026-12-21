@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import App from "../src/App.jsx";
 import * as api from "../src/api.js";
@@ -46,6 +46,26 @@ test("deleting a to-do shows an undo banner and undo restores it", async () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(await screen.findByText(active.title)).toBeInTheDocument();
     expect(api.restoreTodo).toHaveBeenCalledWith(active.id);
+});
+
+test("deleting a to-do finalizes it after the undo window expires", async () => {
+    api.deleteTodo.mockResolvedValue(undefined);
+    api.finalizeTodo.mockResolvedValue(undefined);
+    render(<App />);
+    await screen.findByText(active.title);
+    vi.useFakeTimers();
+    await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: `Delete ${active.title}` }));
+    });
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+
+    await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    expect(api.finalizeTodo).toHaveBeenCalledWith(active.id);
+    vi.useRealTimers();
 });
 
 test("toggles a to-do", async () => {
