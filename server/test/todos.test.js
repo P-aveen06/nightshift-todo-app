@@ -110,12 +110,16 @@ test("accepts a title of 120 characters and rejects a longer title", async (t) =
     assert.equal(rejected.status, 400);
 });
 
-test("rejects empty and whitespace-only titles", async (t) => {
+test("rejects an empty title", async (t) => {
     const request = await start(t);
-    const emptyTitle = await request("", json("POST", { title: "" }));
-    assert.equal(emptyTitle.status, 400);
-    const whitespaceTitle = await request("", json("POST", { title: "   " }));
-    assert.equal(whitespaceTitle.status, 400);
+    const response = await request("", json("POST", { title: "" }));
+    assert.equal(response.status, 400);
+});
+
+test("rejects a whitespace-only title", async (t) => {
+    const request = await start(t);
+    const response = await request("", json("POST", { title: "   " }));
+    assert.equal(response.status, 400);
 });
 
 test("rejects invalid title and done types", async (t) => {
