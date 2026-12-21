@@ -12,6 +12,9 @@ export function createTodosRouter(store) {
         if (typeof title !== "string") {
             return response.status(400).json({ error: "Title must be a string" });
         }
+        if (title.trim() === "") {
+            return response.status(400).json({ error: "Title must be a non-empty string" });
+        }
         return response.status(201).json(store.create(title));
     });
 
