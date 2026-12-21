@@ -42,8 +42,11 @@ test("drag over prevents the default action", () => {
     expect(preventDefault).toHaveBeenCalledOnce();
 });
 
-test("drop invokes its handler", () => {
+test("drop prevents navigation and invokes its handler", () => {
     const { item, handlers } = renderItem();
-    fireEvent.drop(item);
+    const event = createEvent.drop(item);
+    const preventDefault = vi.spyOn(event, "preventDefault");
+    fireEvent(item, event);
+    expect(preventDefault).toHaveBeenCalledOnce();
     expect(handlers.onDrop).toHaveBeenCalledOnce();
 });
