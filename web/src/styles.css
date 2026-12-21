@@ -80,8 +80,17 @@ button[aria-pressed="true"], button[type="submit"] {
     text-decoration: line-through;
 }
 
+.priority-badge {
+    padding: 0.15rem 0.5rem;
+    border: 1px solid #66758e;
+    border-radius: 999px;
+    color: #c1ceff;
+    font-size: 0.8em;
+    text-transform: capitalize;
+}
+
 footer {
-    color: #c1cce1;
+    color: #c1ceff;
 }
 
 [role="alert"] {

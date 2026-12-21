@@ -8,15 +8,18 @@ export function createTodosRouter(store) {
     });
 
     router.post("/", (request, response) => {
-        const { title } = request.body ?? {};
+        const { title, priority } = request.body ?? {};
         if (typeof title !== "string" || title.trim() === "") {
             return response.status(400).json({ error: "Title must be a string" });
         }
-        return response.status(201).json(store.create(title));
+        if (priority !== undefined && !["low", "medium", "high"].includes(priority)) {
+            return response.status(400).json({ error: "Priority must be low, medium, or high" });
+        }
+        return response.status(201).json(store.create(title, priority));
     });
 
     router.patch("/:id", (request, response) => {
-        const { title, done } = request.body ?? {};
+        const { title, done, priority } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
             if (typeof title !== "string" || title.trim() === "") {
@@ -29,6 +32,12 @@ export function createTodosRouter(store) {
                 return response.status(400).json({ error: "Done must be a boolean" });
             }
             changes.done = done;
+        }
+        if (priority !== undefined) {
+            if (!["low", "medium", "high"].includes(priority)) {
+                return response.status(400).json({ error: "Priority must be low, medium, or high" });
+            }
+            changes.priority = priority;
         }
         return response.json(store.update(Number(request.params.id), changes));
     });

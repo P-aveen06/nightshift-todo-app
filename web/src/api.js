@@ -23,8 +23,9 @@ export function listTodos() {
     return request();
 }
 
-export function createTodo(title) {
-    return request("", jsonOptions("POST", { title }));
+export function createTodo(title, priority) {
+    const body = priority === undefined ? { title } : { title, priority };
+    return request("", jsonOptions("POST", body));
 }
 
 export function updateTodo(id, changes) {

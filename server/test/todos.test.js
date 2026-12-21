@@ -42,11 +42,32 @@ test("creates and lists a to-do", async (t) => {
     assert.deepEqual(todo, {
         id: 1,
         title,
+        priority: "medium",
         done: false,
         createdAt: new Date(todo.createdAt).toISOString(),
     });
     const list = await request();
     assert.deepEqual(await list.json(), [todo]);
+});
+
+test("creates to-dos with supported priorities and defaults to medium", async (t) => {
+    const request = await start(t);
+    for (const priority of ["low", "medium", "high"]) {
+        const response = await request("", json("POST", { title, priority }));
+        assert.equal(response.status, 201);
+        assert.equal((await response.json()).priority, priority);
+    }
+    const defaultTodo = await createTodo(request, title);
+    assert.equal(defaultTodo.priority, "medium");
+});
+
+test("rejects unsupported priorities on create and update", async (t) => {
+    const request = await start(t);
+    const invalid = await request("", json("POST", { title, priority: "urgent" }));
+    assert.equal(invalid.status, 400);
+    const todo = await createTodo(request, title);
+    const update = await request(`/${todo.id}`, json("PATCH", { priority: "urgent" }));
+    assert.equal(update.status, 400);
 });
 
 test("toggles a to-do and updates its title", async (t) => {

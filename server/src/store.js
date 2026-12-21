@@ -5,10 +5,11 @@ export function createStore() {
         list() {
             return todos;
         },
-        create(title) {
+        create(title, priority = "medium") {
             const todo = {
                 id: todos.length + 1,
                 title,
+                priority,
                 done: false,
                 createdAt: new Date().toISOString(),
             };

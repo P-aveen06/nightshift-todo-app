@@ -4,13 +4,15 @@ import TodoForm from "./components/TodoForm.jsx";
 import TodoFilters from "./components/TodoFilters.jsx";
 import TodoItem from "./components/TodoItem.jsx";
 
-function matchesFilter(todo, filter) {
-    return filter === "All" || todo.done === (filter === "Done");
+function matchesFilter(todo, filter, priority) {
+    return (filter === "All" || todo.done === (filter === "Done"))
+        && (priority === "Any priority" || todo.priority === priority);
 }
 
 export default function App() {
     const [todos, setTodos] = useState([]);
     const [filter, setFilter] = useState("All");
+    const [priorityFilter, setPriorityFilter] = useState("Any priority");
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -49,9 +51,9 @@ export default function App() {
         }
     }
 
-    function add(title) {
+    function add(title, priority) {
         return runChange(async () => {
-            const todo = await api.createTodo(title);
+            const todo = await api.createTodo(title, priority);
             setTodos((items) => [...items, todo]);
         });
     }
@@ -68,13 +70,13 @@ export default function App() {
     }
 
     const disabled = loading || pending;
-    const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
+    const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter, priorityFilter));
 
     return (
         <main className="todo-panel">
             <h1>Nightshift</h1>
             <TodoForm onAdd={add} disabled={disabled} />
-            <TodoFilters selected={filter} onSelect={setFilter} />
+            <TodoFilters selected={filter} onSelect={setFilter} priority={priorityFilter} onPrioritySelect={setPriorityFilter} />
             {error && <p role="alert">{error}</p>}
             <ul className="todo-list">
                 {visibleTodos.map((todo) => (

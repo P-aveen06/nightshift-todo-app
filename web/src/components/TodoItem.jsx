@@ -4,6 +4,7 @@ export default function TodoItem({ todo, disabled, onToggle, onDelete }) {
             <label className="todo-title">
                 <input type="checkbox" checked={todo.done} onChange={onToggle} disabled={disabled} />
                 <span>{todo.title}</span>
+                <span className="priority-badge" aria-hidden="true">{todo.priority ?? "medium"}</span>
             </label>
             <button
                 type="button"

@@ -6,8 +6,8 @@ import * as api from "../src/api.js";
 
 vi.mock("../src/api.js");
 
-const active = { id: 1, title: "Plan the shift", done: false, createdAt: "2026-12-19T00:00:00.000Z" };
-const done = { ...active, id: 2, title: "Clock in", done: true };
+const active = { id: 1, title: "Plan the shift", priority: "low", done: false, createdAt: "2026-12-19T00:00:00.000Z" };
+const done = { ...active, id: 2, title: "Clock in", priority: "high", done: true };
 const draftTitle = "Send the report";
 
 beforeEach(() => {
@@ -20,6 +20,7 @@ afterEach(cleanup);
 test("renders to-dos with their completion state", async () => {
     render(<App />);
     expect(await screen.findByRole("checkbox", { name: active.title })).not.toBeChecked();
+    expect(screen.getAllByText("low")).toHaveLength(1);
     expect(screen.getByRole("checkbox", { name: done.title })).toBeChecked();
 });
 
@@ -32,7 +33,7 @@ test("adds a to-do and clears the form", async () => {
     fireEvent.change(input, { target: { value: todo.title } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByRole("checkbox", { name: todo.title })).not.toBeChecked();
-    expect(api.createTodo).toHaveBeenCalledWith(todo.title);
+    expect(api.createTodo).toHaveBeenCalledWith(todo.title, "medium");
     expect(input).toHaveValue("");
 });
 
@@ -59,6 +60,9 @@ test("filters between Active, Done and All", async () => {
     expect(screen.getByText(done.title)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by priority" }), { target: { value: "low" } });
+    expect(screen.getByText(active.title)).toBeInTheDocument();
+    expect(screen.queryByText(done.title)).not.toBeInTheDocument();
 });
 
 test("shows a failed add and keeps the draft", async () => {
