@@ -31,6 +31,14 @@ export function updateTodo(id, changes) {
     return request(`/${id}`, jsonOptions("PATCH", changes));
 }
 
+export function createSubtask(todoId, title) {
+    return request(`/${todoId}/subtasks`, jsonOptions("POST", { title }));
+}
+
+export function updateSubtask(todoId, subtaskId, done) {
+    return request(`/${todoId}/subtasks/${subtaskId}`, jsonOptions("PATCH", { done }));
+}
+
 export function deleteTodo(id) {
     return request(`/${id}`, { method: "DELETE" });
 }

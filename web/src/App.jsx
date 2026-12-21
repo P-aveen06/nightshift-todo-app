@@ -67,6 +67,20 @@ export default function App() {
         return runChange(() => api.deleteTodo(id));
     }
 
+    function addSubtask(todoId, title) {
+        return runChange(async () => {
+            const updated = await api.createSubtask(todoId, title);
+            setTodos((items) => items.map((item) => item.id === updated.id ? updated : item));
+        });
+    }
+
+    function toggleSubtask(todoId, subtask) {
+        return runChange(async () => {
+            const updated = await api.updateSubtask(todoId, subtask.id, !subtask.done);
+            setTodos((items) => items.map((item) => item.id === updated.id ? updated : item));
+        });
+    }
+
     const disabled = loading || pending;
     const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
 
@@ -84,6 +98,8 @@ export default function App() {
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
                         onDelete={() => remove(todo.id)}
+                        onAddSubtask={(title) => addSubtask(todo.id, title)}
+                        onToggleSubtask={(subtask) => toggleSubtask(todo.id, subtask)}
                     />
                 ))}
             </ul>

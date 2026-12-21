@@ -10,6 +10,7 @@ export function createStore() {
                 id: todos.length + 1,
                 title,
                 done: false,
+                subtasks: [],
                 createdAt: new Date().toISOString(),
             };
             todos.push(todo);
@@ -18,6 +19,20 @@ export function createStore() {
         update(id, changes) {
             const todo = todos.find((entry) => entry.id === id);
             return Object.assign(todo, changes);
+        },
+        createSubtask(id, title) {
+            const todo = todos.find((entry) => entry.id === id);
+            if (!todo) return undefined;
+            const subtask = { id: todo.subtasks.length + 1, title, done: false };
+            todo.subtasks.push(subtask);
+            return todo;
+        },
+        updateSubtask(id, subtaskId, changes) {
+            const todo = todos.find((entry) => entry.id === id);
+            const subtask = todo?.subtasks.find((entry) => entry.id === subtaskId);
+            if (!subtask) return undefined;
+            Object.assign(subtask, changes);
+            return todo;
         },
         remove(id) {
             const index = todos.findIndex((todo) => todo.id === id);

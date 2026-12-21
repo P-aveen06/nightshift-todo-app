@@ -36,6 +36,24 @@ test("adds a to-do and clears the form", async () => {
     expect(input).toHaveValue("");
 });
 
+test("adds and checks a subtask and updates progress", async () => {
+    const parent = { ...active, subtasks: [] };
+    api.listTodos.mockResolvedValue([parent]);
+    api.createSubtask.mockResolvedValue({ ...parent, subtasks: [{ id: 1, title: "Gather notes", done: false }] });
+    api.updateSubtask.mockResolvedValue({ ...parent, subtasks: [{ id: 1, title: "Gather notes", done: true }] });
+    render(<App />);
+    const input = await screen.findByRole("textbox", { name: "New subtask" });
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "Gather notes" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add subtask" }));
+    const checkbox = await screen.findByRole("checkbox", { name: "Gather notes" });
+    expect(screen.getByText("0/1")).toBeInTheDocument();
+    fireEvent.click(checkbox);
+    await waitFor(() => expect(screen.getByText("1/1")).toBeInTheDocument());
+    expect(api.createSubtask).toHaveBeenCalledWith(active.id, "Gather notes");
+    expect(api.updateSubtask).toHaveBeenCalledWith(active.id, 1, true);
+});
+
 test("toggles a to-do", async () => {
     api.updateTodo.mockResolvedValue({ ...active, done: true });
     render(<App />);
