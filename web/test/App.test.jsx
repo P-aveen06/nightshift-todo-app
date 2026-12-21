@@ -36,6 +36,19 @@ test("adds a to-do and clears the form", async () => {
     expect(input).toHaveValue("");
 });
 
+test("trims a submitted title and clears the form", async () => {
+    const todo = { ...active, id: 3, title: "Form title" };
+    api.createTodo.mockResolvedValue(todo);
+    render(<App />);
+    const input = screen.getByRole("textbox", { name: "New to-do" });
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "  Form title  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByRole("checkbox", { name: "Form title" })).not.toBeChecked();
+    expect(api.createTodo).toHaveBeenCalledWith("Form title");
+    expect(input).toHaveValue("");
+});
+
 test("toggles a to-do", async () => {
     api.updateTodo.mockResolvedValue({ ...active, done: true });
     render(<App />);

@@ -49,6 +49,16 @@ test("creates and lists a to-do", async (t) => {
     assert.deepEqual(await list.json(), [todo]);
 });
 
+test("trims titles when creating and updating a to-do", async (t) => {
+    const request = await start(t);
+    const created = await createTodo(request, "  API title  ");
+    assert.equal(created.title, "API title");
+
+    const response = await request(`/${created.id}`, json("PATCH", { title: "  Updated title  " }));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).title, "Updated title");
+});
+
 test("toggles a to-do and updates its title", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);
