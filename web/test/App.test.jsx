@@ -83,6 +83,21 @@ test("shows and updates the title character counter", async () => {
     expect(screen.getByText("1/120")).toBeInTheDocument();
 });
 
+test("renders HTML markup in a to-do title as literal text", async () => {
+    const title = "<b>bold</b>";
+    api.createTodo.mockResolvedValue({ ...active, id: 3, title });
+    render(<App />);
+    const input = screen.getByRole("textbox", { name: "New to-do" });
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: title } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
+    const checkbox = await screen.findByRole("checkbox", { name: title });
+    expect(checkbox).toBeInTheDocument();
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.queryByText("bold", { selector: "b" })).not.toBeInTheDocument();
+});
+
 test("adds a to-do and clears the form", async () => {
     const todo = { ...active, id: 3, title: draftTitle };
     api.createTodo.mockResolvedValue(todo);
