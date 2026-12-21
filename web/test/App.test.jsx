@@ -23,6 +23,15 @@ test("renders to-dos with their completion state", async () => {
     expect(screen.getByRole("checkbox", { name: done.title })).toBeChecked();
 });
 
+test("shows and updates the title character counter", async () => {
+    render(<App />);
+    const input = screen.getByRole("textbox", { name: "New to-do" });
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(screen.getByText("0/120")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "A" } });
+    expect(screen.getByText("1/120")).toBeInTheDocument();
+});
+
 test("adds a to-do and clears the form", async () => {
     const todo = { ...active, id: 3, title: draftTitle };
     api.createTodo.mockResolvedValue(todo);

@@ -12,6 +12,9 @@ export function createTodosRouter(store) {
         if (typeof title !== "string" || title.trim() === "") {
             return response.status(400).json({ error: "Title must be a string" });
         }
+        if (title.length > 120) {
+            return response.status(400).json({ error: "Title must be 120 characters or fewer" });
+        }
         return response.status(201).json(store.create(title));
     });
 
