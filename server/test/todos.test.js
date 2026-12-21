@@ -62,6 +62,12 @@ test("creates and lists a to-do", async (t) => {
     assert.deepEqual(await list.json(), [todo]);
 });
 
+test("trims a title when creating a to-do", async (t) => {
+    const request = await start(t);
+    const todo = await createTodo(request, "  Padded title  ");
+    assert.equal(todo.title, "Padded title");
+});
+
 test("toggles a to-do and updates its title", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);
@@ -72,6 +78,14 @@ test("toggles a to-do and updates its title", async (t) => {
     const renamed = await request(path, json("PATCH", { title: "Finish the shift" }));
     assert.equal(renamed.status, 200);
     assert.deepEqual(await renamed.json(), { ...todo, done: true, title: "Finish the shift" });
+});
+
+test("trims a title when updating a to-do", async (t) => {
+    const request = await start(t);
+    const todo = await createTodo(request, title);
+    const response = await request(`/${todo.id}`, json("PATCH", { title: "  Updated title  " }));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).title, "Updated title");
 });
 
 test("deletes a to-do", async (t) => {

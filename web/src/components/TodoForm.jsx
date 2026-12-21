@@ -5,7 +5,7 @@ export default function TodoForm({ onAdd, disabled }) {
 
     async function submit(event) {
         event.preventDefault();
-        if (await onAdd(title)) {
+        if (await onAdd(title.trim())) {
             setTitle("");
         }
     }
