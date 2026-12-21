@@ -33,6 +33,35 @@ test("displays and refreshes the total after adding and deleting a to-do", async
     expect(await screen.findByText("Total: 0")).toBeInTheDocument();
 });
 
+test("removes a deleted to-do before the count refresh completes", async () => {
+    let resolveCount;
+    api.deleteTodo.mockResolvedValue(undefined);
+    api.getTodoCount.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveCount = resolve;
+    }));
+    render(<App />);
+
+    const item = await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: `Delete ${active.title}` }));
+
+    await waitFor(() => expect(api.getTodoCount).toHaveBeenCalledTimes(2));
+    expect(item).not.toBeInTheDocument();
+    expect(screen.getByText(done.title)).toBeInTheDocument();
+
+    resolveCount(1);
+});
+
+test("keeps a to-do when its delete request fails", async () => {
+    api.deleteTodo.mockRejectedValue(new Error("Delete request failed"));
+    render(<App />);
+
+    const item = await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: `Delete ${active.title}` }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Delete request failed");
+    expect(item).toBeInTheDocument();
+});
+
 test("shows the failure message when the todo count request fails", async () => {
     api.getTodoCount.mockRejectedValueOnce(new Error("Count request failed"));
     render(<App />);

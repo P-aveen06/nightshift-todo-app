@@ -78,9 +78,9 @@ export default function App() {
     function remove(id) {
         return runChange(async () => {
             await api.deleteTodo(id);
+            setTodos((items) => items.filter((todo) => todo.id !== id));
             const total = await api.getTodoCount();
             setCount(total.count ?? total);
-            setTodos((items) => items.filter((todo) => todo.id !== id));
         });
     }
 
