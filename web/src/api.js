@@ -3,7 +3,15 @@ const endpoint = "/api/todos";
 async function request(path = "", options) {
     const response = await fetch(`${endpoint}${path}`, options);
     if (!response.ok) {
-        const { error } = await response.json();
+        let error = `Request failed (${response.status})`;
+        try {
+            const body = await response.json();
+            if (body?.error) {
+                error = body.error;
+            }
+        } catch {
+            // Keep the HTTP error when the response body is not valid JSON.
+        }
         throw new Error(error);
     }
     if (response.status !== 204) {

@@ -11,8 +11,11 @@ async function start(t) {
         server.close((error) => error ? reject(error) : resolve());
     }));
     await once(server, "listening");
-    const base = `http://127.0.0.1:${server.address().port}/api/todos`;
-    return (path = "", options) => fetch(`${base}${path}`, options);
+    const base = `http://127.0.0.1:${server.address().port}`;
+    return (path = "", options) => {
+        const route = path === "/api/health" ? path : `/api/todos${path}`;
+        return fetch(`${base}${route}`, options);
+    };
 }
 
 function json(method, body) {
@@ -34,6 +37,20 @@ test("lists an empty store", async (t) => {
     const response = await request();
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), []);
+});
+
+test("health check succeeds", async (t) => {
+    const request = await start(t);
+    const response = await request("/api/health");
+    assert.equal(response.status, 200);
+});
+
+test("rejects non-numeric ids for PATCH and DELETE", async (t) => {
+    const request = await start(t);
+    const patch = await request("/not-a-number", json("PATCH", {}));
+    assert.equal(patch.status, 400);
+    const deletion = await request("/not-a-number", { method: "DELETE" });
+    assert.equal(deletion.status, 400);
 });
 
 test("creates and lists a to-do", async (t) => {

@@ -6,6 +6,9 @@ export function createApp({ staticDir } = {}) {
     const app = express();
     app.disable("x-powered-by");
     app.use(express.json());
+    app.get("/api/health", (_request, response) => {
+        response.json({ status: "ok" });
+    });
     app.use("/api/todos", createTodosRouter(createStore()));
     app.use("/api", (_request, response) => {
         response.status(404).json({ error: "Not found" });

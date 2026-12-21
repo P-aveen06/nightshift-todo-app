@@ -38,3 +38,8 @@ test("reports a JSON API error", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Not found" }, { status: 404 })));
     await expect(listTodos()).rejects.toThrow("Not found");
 });
+
+test("handles a non-JSON API error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("upstream failure", { status: 502 })));
+    await expect(listTodos()).rejects.toThrow("Request failed (502)");
+});

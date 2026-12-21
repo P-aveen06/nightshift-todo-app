@@ -16,6 +16,9 @@ export function createTodosRouter(store) {
     });
 
     router.patch("/:id", (request, response) => {
+        if (!/^\d+$/.test(request.params.id)) {
+            return response.status(400).json({ error: "Todo id must be numeric" });
+        }
         const { title, done } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
@@ -34,6 +37,9 @@ export function createTodosRouter(store) {
     });
 
     router.delete("/:id", (request, response) => {
+        if (!/^\d+$/.test(request.params.id)) {
+            return response.status(400).json({ error: "Todo id must be numeric" });
+        }
         if (!store.remove(Number(request.params.id))) {
             return response.status(404).json({ error: "Todo not found" });
         }
