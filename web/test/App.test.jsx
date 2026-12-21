@@ -33,6 +33,12 @@ test("displays and refreshes the total after adding and deleting a to-do", async
     expect(await screen.findByText("Total: 0")).toBeInTheDocument();
 });
 
+test("shows the failure message when the todo count request fails", async () => {
+    api.getTodoCount.mockRejectedValueOnce(new Error("Count request failed"));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Count request failed");
+});
+
 test("renders to-dos with their completion state", async () => {
     render(<App />);
     expect(await screen.findByRole("checkbox", { name: active.title })).not.toBeChecked();
