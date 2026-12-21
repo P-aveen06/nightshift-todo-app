@@ -1,12 +1,20 @@
 import express from "express";
 import { createStore } from "./store.js";
 import { createTodosRouter } from "./routes/todos.js";
+import packageJson from "../package.json" with { type: "json" };
 
 export function createApp({ staticDir } = {}) {
     const app = express();
     app.disable("x-powered-by");
     app.use(express.json());
     app.use("/api/todos", createTodosRouter(createStore()));
+    app.get("/api/health", (_request, response) => {
+        response.json({
+            status: "ok",
+            version: packageJson.version,
+            uptime: process.uptime(),
+        });
+    });
     app.use("/api", (_request, response) => {
         response.status(404).json({ error: "Not found" });
     });

@@ -11,8 +11,10 @@ async function start(t) {
         server.close((error) => error ? reject(error) : resolve());
     }));
     await once(server, "listening");
-    const base = `http://127.0.0.1:${server.address().port}/api/todos`;
-    return (path = "", options) => fetch(`${base}${path}`, options);
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const request = (path = "", options) => fetch(`${origin}/api/todos${path}`, options);
+    request.baseUrl = origin;
+    return request;
 }
 
 function json(method, body) {
@@ -28,6 +30,16 @@ async function createTodo(request, title) {
     assert.equal(response.status, 201);
     return response.json();
 }
+
+test("health endpoint returns status, version, and uptime", async (t) => {
+    const request = await start(t);
+    const response = await fetch(new URL("/api/health", request.baseUrl));
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.status, "ok");
+    assert.equal(typeof body.version, "string");
+    assert.equal(typeof body.uptime, "number");
+});
 
 test("lists an empty store", async (t) => {
     const request = await start(t);
