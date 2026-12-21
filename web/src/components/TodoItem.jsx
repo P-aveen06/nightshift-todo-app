@@ -1,6 +1,6 @@
-export default function TodoItem({ todo, disabled, onToggle, onDelete }) {
+export default function TodoItem({ todo, disabled, onToggle, onDelete, onDragStart, onDrop }) {
     return (
-        <li>
+        <li draggable={!disabled} onDragStart={onDragStart} onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
             <label className="todo-title">
                 <input type="checkbox" checked={todo.done} onChange={onToggle} disabled={disabled} />
                 <span>{todo.title}</span>

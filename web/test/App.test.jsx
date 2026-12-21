@@ -6,8 +6,8 @@ import * as api from "../src/api.js";
 
 vi.mock("../src/api.js");
 
-const active = { id: 1, title: "Plan the shift", done: false, createdAt: "2026-12-19T00:00:00.000Z" };
-const done = { ...active, id: 2, title: "Clock in", done: true };
+const active = { id: 1, title: "Plan the shift", position: 0, done: false, createdAt: "2026-12-19T00:00:00.000Z" };
+const done = { ...active, id: 2, title: "Clock in", position: 1, done: true };
 const draftTitle = "Send the report";
 
 beforeEach(() => {
@@ -44,6 +44,19 @@ test("toggles a to-do", async () => {
     fireEvent.click(checkbox);
     await waitFor(() => expect(checkbox).toBeChecked());
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
+});
+
+test("dragging a to-do updates the visible list order", async () => {
+    api.updateTodo.mockImplementation(async (id, changes) => ({ ...[active, done].find((todo) => todo.id === id), ...changes }));
+    render(<App />);
+    await screen.findByText(active.title);
+    const items = screen.getAllByRole("listitem");
+    const dataTransfer = { setData: vi.fn(), getData: vi.fn(() => String(active.id)) };
+    fireEvent.dragStart(items[0], { dataTransfer });
+    fireEvent.drop(items[1], { dataTransfer });
+    await waitFor(() => expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(done.title));
+    expect(api.updateTodo).toHaveBeenCalledWith(active.id, { position: 1 });
+    expect(api.updateTodo).toHaveBeenCalledWith(done.id, { position: 0 });
 });
 
 test("filters between Active, Done and All", async () => {

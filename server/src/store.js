@@ -3,12 +3,13 @@ export function createStore() {
 
     return {
         list() {
-            return todos;
+            return [...todos].sort((a, b) => a.position - b.position);
         },
         create(title) {
             const todo = {
                 id: todos.length + 1,
                 title,
+                position: todos.length,
                 done: false,
                 createdAt: new Date().toISOString(),
             };

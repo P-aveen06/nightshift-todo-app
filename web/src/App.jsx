@@ -68,7 +68,24 @@ export default function App() {
     }
 
     const disabled = loading || pending;
-    const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
+    const visibleTodos = [...todos].sort((a, b) => a.position - b.position)
+        .filter((todo) => matchesFilter(todo, filter));
+
+    async function reorder(sourceId, targetId) {
+        if (sourceId === targetId) return;
+        const ordered = [...todos].sort((a, b) => a.position - b.position);
+        const from = ordered.findIndex((todo) => todo.id === sourceId);
+        const to = ordered.findIndex((todo) => todo.id === targetId);
+        if (from < 0 || to < 0) return;
+        const [moved] = ordered.splice(from, 1);
+        ordered.splice(to, 0, moved);
+        const positioned = ordered.map((todo, position) => ({ ...todo, position }));
+        const success = await runChange(async () => {
+            await Promise.all(positioned.map((todo) => api.updateTodo(todo.id, { position: todo.position })));
+            setTodos(positioned);
+        });
+        return success;
+    }
 
     return (
         <main className="todo-panel">
@@ -84,6 +101,11 @@ export default function App() {
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
                         onDelete={() => remove(todo.id)}
+                        onDragStart={(event) => event.dataTransfer.setData("text/plain", String(todo.id))}
+                        onDrop={(event) => {
+                            event.preventDefault();
+                            reorder(Number(event.dataTransfer.getData("text/plain")), todo.id);
+                        }}
                     />
                 ))}
             </ul>

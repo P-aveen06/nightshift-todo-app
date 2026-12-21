@@ -16,7 +16,7 @@ export function createTodosRouter(store) {
     });
 
     router.patch("/:id", (request, response) => {
-        const { title, done } = request.body ?? {};
+        const { title, done, position } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
             if (typeof title !== "string" || title.trim() === "") {
@@ -30,7 +30,17 @@ export function createTodosRouter(store) {
             }
             changes.done = done;
         }
-        return response.json(store.update(Number(request.params.id), changes));
+        if (position !== undefined) {
+            if (!Number.isInteger(position) || position < 0) {
+                return response.status(400).json({ error: "Position must be a non-negative integer" });
+            }
+            changes.position = position;
+        }
+        const updated = store.update(Number(request.params.id), changes);
+        if (!updated) {
+            return response.status(404).json({ error: "Todo not found" });
+        }
+        return response.json(updated);
     });
 
     router.delete("/:id", (request, response) => {
