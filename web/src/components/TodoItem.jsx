@@ -1,9 +1,41 @@
-export default function TodoItem({ todo, disabled, onToggle, onDelete }) {
+import { useState } from "react";
+
+export default function TodoItem({ todo, disabled, onToggle, onDelete, onSaveTitle }) {
+    const [editing, setEditing] = useState(false);
+    const [title, setTitle] = useState(todo.title);
+
+    async function saveTitle() {
+        if (await onSaveTitle(title)) {
+            setEditing(false);
+        }
+    }
+
     return (
         <li>
             <label className="todo-title">
                 <input type="checkbox" checked={todo.done} onChange={onToggle} disabled={disabled} />
-                <span>{todo.title}</span>
+                {editing ? (
+                    <input
+                        aria-label={`Edit ${todo.title}`}
+                        value={title}
+                        disabled={disabled}
+                        onChange={(event) => setTitle(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                                event.preventDefault();
+                                saveTitle();
+                            } else if (event.key === "Escape") {
+                                setTitle(todo.title);
+                                setEditing(false);
+                            }
+                        }}
+                    />
+                ) : (
+                    <span onDoubleClick={() => {
+                        setTitle(todo.title);
+                        setEditing(true);
+                    }}>{todo.title}</span>
+                )}
             </label>
             <button
                 type="button"

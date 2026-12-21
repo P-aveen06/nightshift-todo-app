@@ -46,6 +46,29 @@ test("toggles a to-do", async () => {
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
 });
 
+test("saves an inline title with Enter", async () => {
+    const updated = { ...active, title: "Updated plan" };
+    api.updateTodo.mockResolvedValue(updated);
+    render(<App />);
+    fireEvent.doubleClick(await screen.findByText(active.title));
+    const input = screen.getByRole("textbox", { name: `Edit ${active.title}` });
+    fireEvent.change(input, { target: { value: updated.title } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(await screen.findByText(updated.title)).toBeInTheDocument();
+    expect(api.updateTodo).toHaveBeenCalledWith(active.id, { title: updated.title });
+});
+
+test("cancels an inline title edit with Escape", async () => {
+    render(<App />);
+    fireEvent.doubleClick(await screen.findByText(active.title));
+    const input = screen.getByRole("textbox", { name: `Edit ${active.title}` });
+    fireEvent.change(input, { target: { value: "Discard this" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.getByText(active.title)).toBeInTheDocument();
+    expect(screen.queryByText("Discard this")).not.toBeInTheDocument();
+    expect(api.updateTodo).not.toHaveBeenCalled();
+});
+
 test("filters between Active, Done and All", async () => {
     render(<App />);
     await screen.findByText(active.title);
