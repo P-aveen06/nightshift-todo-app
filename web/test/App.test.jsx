@@ -46,7 +46,7 @@ test("toggles a to-do", async () => {
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
 });
 
-test("dragging a to-do updates the visible list order", async () => {
+test("dragging a to-do updates the visible list order and persisted positions", async () => {
     api.updateTodo.mockImplementation(async (id, changes) => ({ ...[active, done].find((todo) => todo.id === id), ...changes }));
     render(<App />);
     await screen.findByText(active.title);

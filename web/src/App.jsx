@@ -104,7 +104,7 @@ export default function App() {
                         onDragStart={(event) => event.dataTransfer.setData("text/plain", String(todo.id))}
                         onDrop={(event) => {
                             event.preventDefault();
-                            reorder(Number(event.dataTransfer.getData("text/plain")), todo.id);
+                            void reorder(Number(event.dataTransfer.getData("text/plain")), todo.id);
                         }}
                     />
                 ))}

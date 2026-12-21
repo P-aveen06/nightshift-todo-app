@@ -56,8 +56,26 @@ test("updates positions and lists to-dos in position order", async (t) => {
     const second = await createTodo(request, "Second");
     const response = await request(`/${second.id}`, json("PATCH", { position: 0 }));
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { ...second, position: 0 });
-    assert.deepEqual(await (await request()).json(), [{ ...second, position: 0 }, { ...first, position: 1 }]);
+    const updated = { ...second, position: 0 };
+    assert.deepEqual(await response.json(), updated);
+    assert.deepEqual(await (await request()).json(), [updated, { ...first, position: 1 }]);
+});
+
+test("rejects invalid positions", async (t) => {
+    const request = await start(t);
+    const todo = await createTodo(request, title);
+    for (const position of [-1, 1.5]) {
+        const response = await request(`/${todo.id}`, json("PATCH", { position }));
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: "Position must be a non-negative integer" });
+    }
+});
+
+test("returns 404 when updating the position of an unknown to-do", async (t) => {
+    const request = await start(t);
+    const response = await request("/42", json("PATCH", { position: 0 }));
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: "Todo not found" });
 });
 
 test("toggles a to-do and updates its title", async (t) => {
