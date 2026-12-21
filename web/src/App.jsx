@@ -63,6 +63,13 @@ export default function App() {
         });
     }
 
+    function updateDescription(todo, description) {
+        return runChange(async () => {
+            const updated = await api.updateTodo(todo.id, { description });
+            setTodos((items) => items.map((item) => item.id === updated.id ? updated : item));
+        });
+    }
+
     function remove(id) {
         return runChange(() => api.deleteTodo(id));
     }
@@ -84,6 +91,7 @@ export default function App() {
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
                         onDelete={() => remove(todo.id)}
+                        onSaveDescription={(description) => updateDescription(todo, description)}
                     />
                 ))}
             </ul>

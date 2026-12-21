@@ -16,7 +16,7 @@ export function createTodosRouter(store) {
     });
 
     router.patch("/:id", (request, response) => {
-        const { title, done } = request.body ?? {};
+        const { title, done, description } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
             if (typeof title !== "string" || title.trim() === "") {
@@ -29,6 +29,12 @@ export function createTodosRouter(store) {
                 return response.status(400).json({ error: "Done must be a boolean" });
             }
             changes.done = done;
+        }
+        if (description !== undefined) {
+            if (typeof description !== "string") {
+                return response.status(400).json({ error: "Description must be a string" });
+            }
+            changes.description = description;
         }
         return response.json(store.update(Number(request.params.id), changes));
     });

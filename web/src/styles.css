@@ -38,7 +38,7 @@ h1 {
     min-width: 0;
 }
 
-button, .todo-form-row input {
+button, .todo-form-row input, .todo-description textarea {
     font: inherit;
     padding: 0.5rem 0.75rem;
     border: 1px solid #66758e;
@@ -70,6 +70,47 @@ button[aria-pressed="true"], button[type="submit"] {
     justify-content: space-between;
     padding-block: 0.65rem;
     border-bottom: 1px solid #38455e;
+}
+
+.todo-list li.todo-item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+}
+
+.todo-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.todo-description {
+    grid-column: 1 / -1;
+    width: 100%;
+    display: grid;
+    gap: 0.5rem;
+}
+
+.todo-description label {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.todo-description textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 6rem;
+    font: inherit;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #66758e;
+    border-radius: 0.4rem;
+    background: #101522;
+    color: inherit;
+    resize: vertical;
+}
+
+.todo-description-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .todo-title span {

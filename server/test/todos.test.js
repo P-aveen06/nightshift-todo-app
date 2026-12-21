@@ -43,6 +43,7 @@ test("creates and lists a to-do", async (t) => {
         id: 1,
         title,
         done: false,
+        description: "",
         createdAt: new Date(todo.createdAt).toISOString(),
     });
     const list = await request();
@@ -59,6 +60,9 @@ test("toggles a to-do and updates its title", async (t) => {
     const renamed = await request(path, json("PATCH", { title: "Finish the shift" }));
     assert.equal(renamed.status, 200);
     assert.deepEqual(await renamed.json(), { ...todo, done: true, title: "Finish the shift" });
+    const described = await request(path, json("PATCH", { description: "First draft\nReview notes" }));
+    assert.equal(described.status, 200);
+    assert.equal((await described.json()).description, "First draft\nReview notes");
 });
 
 test("deletes a to-do", async (t) => {

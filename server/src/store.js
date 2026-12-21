@@ -10,6 +10,7 @@ export function createStore() {
                 id: todos.length + 1,
                 title,
                 done: false,
+                description: "",
                 createdAt: new Date().toISOString(),
             };
             todos.push(todo);

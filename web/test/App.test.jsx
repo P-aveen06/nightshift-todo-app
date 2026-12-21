@@ -6,7 +6,7 @@ import * as api from "../src/api.js";
 
 vi.mock("../src/api.js");
 
-const active = { id: 1, title: "Plan the shift", done: false, createdAt: "2026-12-19T00:00:00.000Z" };
+const active = { id: 1, title: "Plan the shift", done: false, description: "", createdAt: "2026-12-19T00:00:00.000Z" };
 const done = { ...active, id: 2, title: "Clock in", done: true };
 const draftTitle = "Send the report";
 
@@ -44,6 +44,18 @@ test("toggles a to-do", async () => {
     fireEvent.click(checkbox);
     await waitFor(() => expect(checkbox).toBeChecked());
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
+});
+
+test("saving a description updates the displayed to-do", async () => {
+    const updated = { ...active, description: "First draft\nReview notes" };
+    api.updateTodo.mockResolvedValue(updated);
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show description" })[0]);
+    fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: updated.description } });
+    fireEvent.click(screen.getByRole("button", { name: "Save description" }));
+    expect(await screen.findByText((_, element) => element.tagName === "P" && element.textContent === updated.description)).toBeInTheDocument();
+    expect(api.updateTodo).toHaveBeenCalledWith(active.id, { description: updated.description });
 });
 
 test("filters between Active, Done and All", async () => {
