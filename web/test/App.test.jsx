@@ -53,8 +53,12 @@ test("dragging a to-do updates the visible list order and persisted positions", 
     const items = screen.getAllByRole("listitem");
     const dataTransfer = { setData: vi.fn(), getData: vi.fn(() => String(active.id)) };
     fireEvent.dragStart(items[0], { dataTransfer });
+    expect(dataTransfer.setData).toHaveBeenCalledWith("text/plain", String(active.id));
     fireEvent.drop(items[1], { dataTransfer });
-    await waitFor(() => expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(done.title));
+    await waitFor(() => {
+        expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(done.title);
+        expect(screen.getAllByRole("listitem")[1]).toHaveTextContent(active.title);
+    });
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { position: 1 });
     expect(api.updateTodo).toHaveBeenCalledWith(done.id, { position: 0 });
 });

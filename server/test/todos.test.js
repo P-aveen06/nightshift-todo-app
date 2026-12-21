@@ -50,10 +50,28 @@ test("creates and lists a to-do", async (t) => {
     assert.deepEqual(await list.json(), [todo]);
 });
 
-test("updates positions and lists to-dos in position order", async (t) => {
+test("creates and updates positions with exact bodies and persisted order", async (t) => {
     const request = await start(t);
-    const first = await createTodo(request, "First");
-    const second = await createTodo(request, "Second");
+    const firstResponse = await request("", json("POST", { title: "First" }));
+    assert.equal(firstResponse.status, 201);
+    const first = await firstResponse.json();
+    assert.deepEqual(first, {
+        id: 1,
+        title: "First",
+        position: 0,
+        done: false,
+        createdAt: new Date(first.createdAt).toISOString(),
+    });
+    const secondResponse = await request("", json("POST", { title: "Second" }));
+    assert.equal(secondResponse.status, 201);
+    const second = await secondResponse.json();
+    assert.deepEqual(second, {
+        id: 2,
+        title: "Second",
+        position: 1,
+        done: false,
+        createdAt: new Date(second.createdAt).toISOString(),
+    });
     const response = await request(`/${second.id}`, json("PATCH", { position: 0 }));
     assert.equal(response.status, 200);
     const updated = { ...second, position: 0 };
@@ -61,14 +79,20 @@ test("updates positions and lists to-dos in position order", async (t) => {
     assert.deepEqual(await (await request()).json(), [updated, { ...first, position: 1 }]);
 });
 
-test("rejects invalid positions", async (t) => {
+test("rejects a negative position", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);
-    for (const position of [-1, 1.5]) {
-        const response = await request(`/${todo.id}`, json("PATCH", { position }));
-        assert.equal(response.status, 400);
-        assert.deepEqual(await response.json(), { error: "Position must be a non-negative integer" });
-    }
+    const response = await request(`/${todo.id}`, json("PATCH", { position: -1 }));
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "Position must be a non-negative integer" });
+});
+
+test("rejects a fractional position", async (t) => {
+    const request = await start(t);
+    const todo = await createTodo(request, title);
+    const response = await request(`/${todo.id}`, json("PATCH", { position: 1.5 }));
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "Position must be a non-negative integer" });
 });
 
 test("returns 404 when updating the position of an unknown to-do", async (t) => {
