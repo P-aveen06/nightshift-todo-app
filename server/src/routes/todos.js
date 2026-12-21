@@ -10,7 +10,7 @@ export function createTodosRouter(store) {
     router.post("/", (request, response) => {
         const { title } = request.body ?? {};
         if (typeof title !== "string" || title.trim() === "") {
-            return response.status(400).json({ error: "Title must be a string" });
+            return response.status(400).json({ error: "Title must be a non-empty string" });
         }
         return response.status(201).json(store.create(title));
     });

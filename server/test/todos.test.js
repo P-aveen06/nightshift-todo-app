@@ -82,15 +82,19 @@ test("rejects empty and whitespace-only titles", async (t) => {
     const request = await start(t);
     const emptyTitle = await request("", json("POST", { title: "" }));
     assert.equal(emptyTitle.status, 400);
+    assert.deepEqual(await emptyTitle.json(), { error: "Title must be a non-empty string" });
     const whitespaceTitle = await request("", json("POST", { title: "   " }));
     assert.equal(whitespaceTitle.status, 400);
+    assert.deepEqual(await whitespaceTitle.json(), { error: "Title must be a non-empty string" });
+    const normalTitle = await request("", json("POST", { title: "A normal title" }));
+    assert.equal(normalTitle.status, 201);
 });
 
 test("rejects invalid title and done types", async (t) => {
     const request = await start(t);
     const invalidTitle = await request("", json("POST", { title: 42 }));
     assert.equal(invalidTitle.status, 400);
-    assert.deepEqual(await invalidTitle.json(), { error: "Title must be a string" });
+    assert.deepEqual(await invalidTitle.json(), { error: "Title must be a non-empty string" });
     const todo = await createTodo(request, title);
     const path = `/${todo.id}`;
     const updateTitle = await request(path, json("PATCH", { title: [] }));
