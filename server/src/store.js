@@ -1,5 +1,7 @@
 export function createStore() {
     const todos = [];
+    const pendingDeletes = new Map();
+    let nextId = 1;
 
     return {
         list() {
@@ -7,7 +9,7 @@ export function createStore() {
         },
         create(title) {
             const todo = {
-                id: todos.length + 1,
+                id: nextId++,
                 title,
                 done: false,
                 createdAt: new Date().toISOString(),
@@ -24,8 +26,19 @@ export function createStore() {
             if (index === -1) {
                 return false;
             }
-            todos.splice(index, 1);
+            const [todo] = todos.splice(index, 1);
+            pendingDeletes.set(id, todo);
             return true;
+        },
+        restore(id) {
+            const todo = pendingDeletes.get(id);
+            if (!todo) return false;
+            pendingDeletes.delete(id);
+            todos.push(todo);
+            return todo;
+        },
+        finalize(id) {
+            return pendingDeletes.delete(id);
         },
     };
 }

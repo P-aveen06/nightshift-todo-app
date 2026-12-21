@@ -34,3 +34,11 @@ export function updateTodo(id, changes) {
 export function deleteTodo(id) {
     return request(`/${id}`, { method: "DELETE" });
 }
+
+export function restoreTodo(id) {
+    return request(`/${id}/restore`, jsonOptions("POST", {}));
+}
+
+export function finalizeTodo(id) {
+    return request(`/${id}/finalize`, { method: "DELETE" });
+}

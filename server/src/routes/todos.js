@@ -33,6 +33,18 @@ export function createTodosRouter(store) {
         return response.json(store.update(Number(request.params.id), changes));
     });
 
+    router.post("/:id/restore", (request, response) => {
+        const todo = store.restore(Number(request.params.id));
+        return todo ? response.json(todo) : response.status(404).json({ error: "Todo not found" });
+    });
+
+    router.delete("/:id/finalize", (request, response) => {
+        if (!store.finalize(Number(request.params.id))) {
+            return response.status(404).json({ error: "Todo not found" });
+        }
+        return response.status(204).end();
+    });
+
     router.delete("/:id", (request, response) => {
         if (!store.remove(Number(request.params.id))) {
             return response.status(404).json({ error: "Todo not found" });

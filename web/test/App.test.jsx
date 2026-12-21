@@ -36,6 +36,18 @@ test("adds a to-do and clears the form", async () => {
     expect(input).toHaveValue("");
 });
 
+test("deleting a to-do shows an undo banner and undo restores it", async () => {
+    api.deleteTodo.mockResolvedValue(undefined);
+    api.restoreTodo.mockResolvedValue(active);
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: `Delete ${active.title}` }));
+    expect(await screen.findByRole("button", { name: "Undo" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(active.title)).toBeInTheDocument();
+    expect(api.restoreTodo).toHaveBeenCalledWith(active.id);
+});
+
 test("toggles a to-do", async () => {
     api.updateTodo.mockResolvedValue({ ...active, done: true });
     render(<App />);

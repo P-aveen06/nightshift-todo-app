@@ -71,6 +71,16 @@ test("deletes a to-do", async (t) => {
     assert.deepEqual(await list.json(), []);
 });
 
+test("restores a pending deletion before finalizing", async (t) => {
+    const request = await start(t);
+    const todo = await createTodo(request, title);
+    assert.equal((await request(`/${todo.id}`, { method: "DELETE" })).status, 204);
+    const restored = await request(`/${todo.id}/restore`, json("POST", {}));
+    assert.equal(restored.status, 200);
+    assert.deepEqual(await restored.json(), todo);
+    assert.deepEqual(await (await request()).json(), [todo]);
+});
+
 test("returns a JSON 404 when deleting an unknown id", async (t) => {
     const request = await start(t);
     const response = await request("/42", { method: "DELETE" });

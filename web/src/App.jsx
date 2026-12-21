@@ -14,6 +14,7 @@ export default function App() {
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
+    const [deletedTodo, setDeletedTodo] = useState(null);
 
     useEffect(() => {
         let active = true;
@@ -63,9 +64,33 @@ export default function App() {
         });
     }
 
-    function remove(id) {
-        return runChange(() => api.deleteTodo(id));
+    function remove(todo) {
+        return runChange(async () => {
+            await api.deleteTodo(todo.id);
+            setTodos((items) => items.filter((item) => item.id !== todo.id));
+            setDeletedTodo(todo);
+        });
     }
+
+    async function undoDelete() {
+        if (!deletedTodo) return;
+        const todo = deletedTodo;
+        setDeletedTodo(null);
+        await runChange(async () => {
+            const restored = await api.restoreTodo(todo.id);
+            setTodos((items) => [...items, restored]);
+        });
+    }
+
+    useEffect(() => {
+        if (!deletedTodo) return undefined;
+        const id = deletedTodo.id;
+        const timer = setTimeout(() => {
+            setDeletedTodo(null);
+            api.finalizeTodo(id).catch((failure) => setError(failure.message));
+        }, 5000);
+        return () => clearTimeout(timer);
+    }, [deletedTodo]);
 
     const disabled = loading || pending;
     const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
@@ -76,6 +101,7 @@ export default function App() {
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={setFilter} />
             {error && <p role="alert">{error}</p>}
+            {deletedTodo && <div role="status">To-do deleted <button type="button" onClick={undoDelete}>Undo</button></div>}
             <ul className="todo-list">
                 {visibleTodos.map((todo) => (
                     <TodoItem
@@ -83,7 +109,7 @@ export default function App() {
                         todo={todo}
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
-                        onDelete={() => remove(todo.id)}
+                        onDelete={() => remove(todo)}
                     />
                 ))}
             </ul>
