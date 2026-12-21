@@ -46,6 +46,31 @@ test("toggles a to-do", async () => {
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
 });
 
+test("saves an inline title edit", async () => {
+    const updated = { ...active, title: "Updated task" };
+    api.updateTodo.mockResolvedValue(updated);
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    const input = screen.getByRole("textbox", { name: "Edit to-do title" });
+    fireEvent.change(input, { target: { value: updated.title } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(updated.title)).toBeInTheDocument();
+    expect(api.updateTodo).toHaveBeenCalledWith(active.id, { title: updated.title });
+});
+
+test("cancels an inline title edit without changing the title", async () => {
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    const input = screen.getByRole("textbox", { name: "Edit to-do title" });
+    fireEvent.change(input, { target: { value: "Uncommitted title" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(active.title)).toBeInTheDocument();
+    expect(screen.queryByText("Uncommitted title")).not.toBeInTheDocument();
+    expect(api.updateTodo).not.toHaveBeenCalled();
+});
+
 test("filters between Active, Done and All", async () => {
     render(<App />);
     await screen.findByText(active.title);
