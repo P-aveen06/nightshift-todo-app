@@ -1,12 +1,27 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createApp } from "../src/app.js";
+import { createStore } from "../src/store.js";
 
 const title = "Plan the shift";
 
+test("keeps todos when the store is recreated with the same JSON file", (t) => {
+    const directory = mkdtempSync(join(tmpdir(), "todos-store-test-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const filePath = join(directory, "todos.json");
+    const created = createStore({ filePath }).create(title);
+
+    assert.deepEqual(createStore({ filePath }).list(), [created]);
+});
+
 async function start(t) {
-    const server = createApp().listen(0, "127.0.0.1");
+    const directory = mkdtempSync(join(tmpdir(), "todos-test-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const server = createApp({ dataFile: join(directory, "todos.json") }).listen(0, "127.0.0.1");
     t.after(() => new Promise((resolve, reject) => {
         server.close((error) => error ? reject(error) : resolve());
     }));
