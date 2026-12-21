@@ -106,6 +106,25 @@ test("toggles a to-do", async () => {
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
 });
 
+test("marks all to-dos done and updates the footer count", async () => {
+    const secondActive = { ...active, id: 3, title: "Review notes" };
+    api.listTodos.mockResolvedValue([{ ...active }, secondActive]);
+    api.updateTodo.mockImplementation(async (id) => ({
+        ...(id === active.id ? active : secondActive),
+        done: true,
+    }));
+    render(<App />);
+
+    await screen.findByText("Review notes");
+    fireEvent.click(screen.getByRole("button", { name: "Mark all done" }));
+
+    await waitFor(() => expect(screen.getByText("0 items left")).toBeInTheDocument());
+    expect(screen.getByRole("checkbox", { name: active.title })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Review notes" })).toBeChecked();
+    expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
+    expect(api.updateTodo).toHaveBeenCalledWith(3, { done: true });
+});
+
 test("clears completed to-dos", async () => {
     api.clearCompletedTodos.mockResolvedValue({ success: true });
     render(<App />);
