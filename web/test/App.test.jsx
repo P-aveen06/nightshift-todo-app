@@ -6,7 +6,7 @@ import * as api from "../src/api.js";
 
 vi.mock("../src/api.js");
 
-const active = { id: 1, title: "Plan the shift", done: false, createdAt: "2026-12-19T00:00:00.000Z" };
+const active = { id: 1, title: "Plan the shift", done: false, priority: "low", createdAt: "2026-12-19T00:00:00.000Z" };
 const done = { ...active, id: 2, title: "Clock in", done: true };
 const draftTitle = "Send the report";
 
@@ -17,10 +17,25 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-test("renders to-dos with their completion state", async () => {
+test("renders to-dos with their completion state and priority badges", async () => {
     render(<App />);
     expect(await screen.findByRole("checkbox", { name: active.title })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: done.title })).toBeChecked();
+    expect(screen.getAllByText("low")).toHaveLength(2);
+});
+
+test("sorts todos by priority", async () => {
+    api.listTodos.mockResolvedValue([
+        { ...active, priority: "low" },
+        { ...done, priority: "high" },
+        { ...active, id: 3, title: "Medium task", priority: "medium" },
+    ]);
+    render(<App />);
+    await screen.findByText("Medium task");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sort by priority" }));
+    await waitFor(() => expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        expect.stringContaining("Clock in"), expect.stringContaining("Medium task"), expect.stringContaining("Plan the shift"),
+    ]));
 });
 
 test("adds a to-do and clears the form", async () => {
@@ -32,7 +47,7 @@ test("adds a to-do and clears the form", async () => {
     fireEvent.change(input, { target: { value: todo.title } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByRole("checkbox", { name: todo.title })).not.toBeChecked();
-    expect(api.createTodo).toHaveBeenCalledWith(todo.title);
+    expect(api.createTodo).toHaveBeenCalledWith(todo.title, "low");
     expect(input).toHaveValue("");
 });
 

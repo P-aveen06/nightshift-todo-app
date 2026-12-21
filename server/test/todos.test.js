@@ -36,12 +36,26 @@ test("lists an empty store", async (t) => {
     assert.deepEqual(await response.json(), []);
 });
 
+test("creates a to-do with a valid priority", async (t) => {
+    const request = await start(t);
+    const response = await request("", json("POST", { title, priority: "high" }));
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).priority, "high");
+});
+
+test("rejects unsupported priorities", async (t) => {
+    const request = await start(t);
+    const response = await request("", json("POST", { title, priority: "urgent" }));
+    assert.equal(response.status, 400);
+});
+
 test("creates and lists a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);
     assert.deepEqual(todo, {
         id: 1,
         title,
+        priority: "low",
         done: false,
         createdAt: new Date(todo.createdAt).toISOString(),
     });

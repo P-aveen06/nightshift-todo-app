@@ -11,6 +11,7 @@ function matchesFilter(todo, filter) {
 export default function App() {
     const [todos, setTodos] = useState([]);
     const [filter, setFilter] = useState("All");
+    const [sortByPriority, setSortByPriority] = useState(false);
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -49,9 +50,9 @@ export default function App() {
         }
     }
 
-    function add(title) {
+    function add(title, priority) {
         return runChange(async () => {
-            const todo = await api.createTodo(title);
+            const todo = await api.createTodo(title, priority);
             setTodos((items) => [...items, todo]);
         });
     }
@@ -68,13 +69,18 @@ export default function App() {
     }
 
     const disabled = loading || pending;
+    const priorityOrder = { high: 0, medium: 1, low: 2 };
     const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
+    if (sortByPriority) {
+        visibleTodos.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+    }
 
     return (
         <main className="todo-panel">
             <h1>Nightshift</h1>
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={setFilter} />
+            <label><input type="checkbox" checked={sortByPriority} onChange={(event) => setSortByPriority(event.target.checked)} /> Sort by priority</label>
             {error && <p role="alert">{error}</p>}
             <ul className="todo-list">
                 {visibleTodos.map((todo) => (

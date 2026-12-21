@@ -38,6 +38,23 @@ h1 {
     min-width: 0;
 }
 
+button, .todo-form-row input, .todo-form-row select {
+    font: inherit;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #66758e;
+    border-radius: 0.4rem;
+    background: #101522;
+    color: inherit;
+}
+
+.priority-badge {
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: #38455e;
+    font-size: 0.8rem;
+    text-transform: capitalize;
+}
+
 button, .todo-form-row input {
     font: inherit;
     padding: 0.5rem 0.75rem;
