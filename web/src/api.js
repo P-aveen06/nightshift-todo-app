@@ -23,6 +23,10 @@ export function listTodos() {
     return request();
 }
 
+export function getTodoCount() {
+    return request("/count");
+}
+
 export function createTodo(title) {
     return request("", jsonOptions("POST", { title }));
 }

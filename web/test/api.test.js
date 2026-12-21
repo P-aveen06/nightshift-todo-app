@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createTodo, deleteTodo, listTodos, updateTodo } from "../src/api.js";
+import { createTodo, deleteTodo, getTodoCount, listTodos, updateTodo } from "../src/api.js";
 
 const endpoint = "/api/todos";
 
@@ -10,6 +10,14 @@ test("reads the collection", async () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(listTodos()).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledWith(endpoint, undefined);
+});
+
+test("reads the todo count", async () => {
+    const count = { count: 3 };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(count));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(getTodoCount()).resolves.toEqual(count);
+    expect(fetchMock).toHaveBeenCalledWith(`${endpoint}/count`, undefined);
 });
 
 test.each([

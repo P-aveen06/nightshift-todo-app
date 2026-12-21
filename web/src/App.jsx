@@ -10,6 +10,7 @@ function matchesFilter(todo, filter) {
 
 export default function App() {
     const [todos, setTodos] = useState([]);
+    const [count, setCount] = useState(0);
     const [filter, setFilter] = useState("All");
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
@@ -28,6 +29,15 @@ export default function App() {
         }).finally(() => {
             if (active) {
                 setLoading(false);
+            }
+        });
+        api.getTodoCount().then((total) => {
+            if (active) {
+                setCount(total.count ?? total);
+            }
+        }).catch((failure) => {
+            if (active) {
+                setError(failure.message);
             }
         });
         return () => {
@@ -53,6 +63,8 @@ export default function App() {
         return runChange(async () => {
             const todo = await api.createTodo(title);
             setTodos((items) => [...items, todo]);
+            const total = await api.getTodoCount();
+            setCount(total.count ?? total);
         });
     }
 
@@ -64,7 +76,12 @@ export default function App() {
     }
 
     function remove(id) {
-        return runChange(() => api.deleteTodo(id));
+        return runChange(async () => {
+            await api.deleteTodo(id);
+            const total = await api.getTodoCount();
+            setCount(total.count ?? total);
+            setTodos((items) => items.filter((todo) => todo.id !== id));
+        });
     }
 
     function clearCompleted() {
@@ -80,6 +97,7 @@ export default function App() {
     return (
         <main className="todo-panel">
             <h1>Nightshift</h1>
+            <p>Total: {count}</p>
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={setFilter} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
