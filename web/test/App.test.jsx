@@ -46,6 +46,16 @@ test("toggles a to-do", async () => {
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
 });
 
+test("deletes a to-do after the API call succeeds", async () => {
+    api.deleteTodo.mockResolvedValue(undefined);
+    render(<App />);
+    await screen.findByText(active.title);
+    await waitFor(() => expect(screen.getByRole("button", { name: `Delete ${active.title}` })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: `Delete ${active.title}` }));
+    await waitFor(() => expect(screen.queryByText(active.title)).not.toBeInTheDocument());
+    expect(api.deleteTodo).toHaveBeenCalledWith(active.id);
+});
+
 test("filters between Active, Done and All", async () => {
     render(<App />);
     await screen.findByText(active.title);

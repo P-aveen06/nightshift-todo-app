@@ -64,7 +64,10 @@ export default function App() {
     }
 
     function remove(id) {
-        return runChange(() => api.deleteTodo(id));
+        return runChange(async () => {
+            await api.deleteTodo(id);
+            setTodos((items) => items.filter((item) => item.id !== id));
+        });
     }
 
     const disabled = loading || pending;
