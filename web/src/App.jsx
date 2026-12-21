@@ -77,7 +77,9 @@ export default function App() {
             <TodoFilters selected={filter} onSelect={setFilter} />
             {error && <p role="alert">{error}</p>}
             <ul className="todo-list">
-                {visibleTodos.map((todo) => (
+                {visibleTodos.length === 0 ? (
+                    <li>No todos</li>
+                ) : visibleTodos.map((todo) => (
                     <TodoItem
                         key={todo.id}
                         todo={todo}

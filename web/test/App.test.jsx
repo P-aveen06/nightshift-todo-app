@@ -61,6 +61,22 @@ test("filters between Active, Done and All", async () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
 
+test("shows an empty-state message when the selected filter has no matches", async () => {
+    api.listTodos.mockResolvedValue([active]);
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByText("No todos")).toBeInTheDocument();
+});
+
+test("keeps matching todos visible without the empty-state message", async () => {
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: "Active" }));
+    expect(screen.getByText(active.title)).toBeInTheDocument();
+    expect(screen.queryByText("No todos")).not.toBeInTheDocument();
+});
+
 test("shows a failed add and keeps the draft", async () => {
     api.createTodo.mockRejectedValue(new Error("Request failed"));
     render(<App />);
