@@ -6,7 +6,8 @@ const staticDir = process.argv.includes("--serve-web")
     ? fileURLToPath(new URL("../../web/dist/", import.meta.url))
     : undefined;
 
-const persistenceFile = fileURLToPath(new URL("../data/todos.json", import.meta.url));
+const persistenceFile = process.env.TODOS_FILE
+    ?? fileURLToPath(new URL("../data/todos.json", import.meta.url));
 
 createApp({ staticDir, persistenceFile }).listen(port, () => {
     console.log(`Nightshift is listening on port ${port}`);

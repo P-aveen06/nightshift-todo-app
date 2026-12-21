@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { test } from "node:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -129,6 +131,54 @@ test("persists creates, updates, and removals across app instances", async (t) =
     await once(thirdServer, "listening");
     const thirdRequest = (path = "", options) => fetch(`http://127.0.0.1:${thirdServer.address().port}/api/todos${path}`, options);
     assert.deepEqual(await (await thirdRequest()).json(), []);
+});
+
+test("persists a todo across a real server process restart", async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), "nightshift-server-"));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const persistenceFile = join(directory, "todos.json");
+    const portServer = createServer();
+    portServer.listen(0, "127.0.0.1");
+    await once(portServer, "listening");
+    const port = portServer.address().port;
+    await new Promise((resolve, reject) => portServer.close((error) => error ? reject(error) : resolve()));
+
+    const launch = async () => {
+        const child = spawn(process.execPath, [new URL("../src/index.js", import.meta.url).pathname], {
+            env: { ...process.env, PORT: String(port), TODOS_FILE: persistenceFile },
+            stdio: ["ignore", "pipe", "pipe"],
+        });
+        let output = "";
+        child.stdout.setEncoding("utf8");
+        child.stdout.on("data", (chunk) => { output += chunk; });
+        await new Promise((resolve, reject) => {
+            const onData = (chunk) => {
+                output += chunk;
+                if (output.includes(`listening on port ${port}`)) {
+                    child.stdout.off("data", onData);
+                    resolve();
+                }
+            };
+            child.stdout.on("data", onData);
+            child.once("error", reject);
+            child.once("exit", (code) => reject(new Error(`Server exited early (${code}): ${output}`)));
+        });
+        return child;
+    };
+    const stop = async (child) => {
+        child.kill();
+        await once(child, "exit");
+    };
+
+    let child = await launch();
+    t.after(() => child?.exitCode === null ? stop(child) : undefined);
+    const request = (path = "", options) => fetch(`http://127.0.0.1:${port}/api/todos${path}`, options);
+    const todo = await createTodo(request, "Keep this todo");
+    await stop(child);
+    child = await launch();
+    const response = await request();
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), [todo]);
 });
 
 test("returns a JSON error for malformed JSON", async (t) => {
