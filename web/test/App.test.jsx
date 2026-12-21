@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import App from "../src/App.jsx";
+import App, { sortTodos } from "../src/App.jsx";
 import * as api from "../src/api.js";
 
 vi.mock("../src/api.js");
@@ -155,14 +155,18 @@ test("sorts by created date, due date, priority, and alphabetical order", async 
     render(<App />);
     await screen.findByText("Zulu");
     const order = () => screen.getAllByRole("listitem").map((item) => item.textContent);
-    const select = screen.getByRole("combobox", { name: "Sort by" });
     expect(order()[0]).toContain("Alpha");
-    fireEvent.change(select, { target: { value: "due" } });
+    fireEvent.click(screen.getByRole("button", { name: "Due date" }));
     expect(order()[0]).toContain("Alpha");
-    fireEvent.change(select, { target: { value: "priority" } });
+    fireEvent.click(screen.getByRole("button", { name: "Priority" }));
     expect(order()[0]).toContain("Alpha");
-    fireEvent.change(select, { target: { value: "alphabetical" } });
+    fireEvent.click(screen.getByRole("button", { name: "Alphabetical" }));
     expect(order()[0]).toContain("Alpha");
+});
+
+test("an unsupported sort value preserves the input order", () => {
+    const todos = [{ title: "Zulu" }, { title: "Alpha" }];
+    expect(sortTodos(todos, "unsupported")).toEqual(todos);
 });
 
 test("shows a failed add and keeps the draft", async () => {

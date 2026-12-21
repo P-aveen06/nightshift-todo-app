@@ -7,15 +7,13 @@ export default function TodoFilters({ selected, onSelect, search, onSearch, sort
                 Search
                 <input type="search" aria-label="Search" value={search} onChange={(event) => onSearch(event.target.value)} />
             </label>
-            <label>
-                Sort by
-                <select aria-label="Sort by" value={sort} onChange={(event) => onSort(event.target.value)}>
-                    <option value="created">Created date</option>
-                    <option value="due">Due date</option>
-                    <option value="priority">Priority</option>
-                    <option value="alphabetical">Alphabetical</option>
-                </select>
-            </label>
+            <div role="group" aria-label="Sort by">
+                {[ ["created", "Created date"], ["due", "Due date"], ["priority", "Priority"], ["alphabetical", "Alphabetical"] ].map(([value, label]) => (
+                    <button key={value} type="button" aria-pressed={sort === value} onClick={() => onSort(value)}>
+                        {label}
+                    </button>
+                ))}
+            </div>
             <div role="group" aria-label="Filter to-dos">
             {filters.map((filter) => (
                 <button

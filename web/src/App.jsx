@@ -8,7 +8,7 @@ function matchesFilter(todo, filter) {
     return filter === "All" || todo.done === (filter === "Done");
 }
 
-function sortTodos(todos, sort) {
+export function sortTodos(todos, sort) {
     const priority = { high: 0, medium: 1, low: 2 };
     return [...todos].sort((a, b) => {
         if (sort === "created") return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
