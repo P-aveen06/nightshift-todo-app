@@ -61,6 +61,21 @@ test("filters between Active, Done and All", async () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
 
+test("searches to-do titles without regard to case", async () => {
+    const morning = { ...active, id: 3, title: "Morning report" };
+    const evening = { ...active, id: 4, title: "Evening shift" };
+    api.listTodos.mockResolvedValue([morning, evening]);
+    render(<App />);
+    await screen.findByText(morning.title);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search by title" }), {
+        target: { value: "MORNING" },
+    });
+
+    expect(screen.getByText(morning.title)).toBeInTheDocument();
+    expect(screen.queryByText(evening.title)).not.toBeInTheDocument();
+});
+
 test("shows a failed add and keeps the draft", async () => {
     api.createTodo.mockRejectedValue(new Error("Request failed"));
     render(<App />);

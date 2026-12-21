@@ -3,6 +3,7 @@ import * as api from "./api.js";
 import TodoForm from "./components/TodoForm.jsx";
 import TodoFilters from "./components/TodoFilters.jsx";
 import TodoItem from "./components/TodoItem.jsx";
+import TodoSearch from "./components/TodoSearch.jsx";
 
 function matchesFilter(todo, filter) {
     return filter === "All" || todo.done === (filter === "Done");
@@ -11,6 +12,7 @@ function matchesFilter(todo, filter) {
 export default function App() {
     const [todos, setTodos] = useState([]);
     const [filter, setFilter] = useState("All");
+    const [query, setQuery] = useState("");
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -68,12 +70,16 @@ export default function App() {
     }
 
     const disabled = loading || pending;
-    const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
+    const normalizedQuery = query.toLowerCase();
+    const visibleTodos = todos.filter((todo) => (
+        matchesFilter(todo, filter) && todo.title.toLowerCase().includes(normalizedQuery)
+    ));
 
     return (
         <main className="todo-panel">
             <h1>Nightshift</h1>
             <TodoForm onAdd={add} disabled={disabled} />
+            <TodoSearch query={query} onQueryChange={setQuery} />
             <TodoFilters selected={filter} onSelect={setFilter} />
             {error && <p role="alert">{error}</p>}
             <ul className="todo-list">
