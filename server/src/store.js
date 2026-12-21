@@ -35,3 +35,7 @@ export function createStore() {
         },
     };
 }
+
+export function spikeA(x) {
+  return x + 1;
+}
