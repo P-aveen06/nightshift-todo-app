@@ -96,6 +96,18 @@ test("adds a to-do and clears the form", async () => {
     expect(input).toHaveValue("");
 });
 
+test("reorders by dragging and persists each position", async () => {
+    api.updateTodoPosition.mockResolvedValue({});
+    render(<App />);
+    await screen.findByText(active.title);
+    const items = screen.getAllByRole("listitem");
+    fireEvent.dragStart(items[0]);
+    fireEvent.drop(items[1]);
+    await waitFor(() => expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(done.title));
+    expect(api.updateTodoPosition).toHaveBeenNthCalledWith(1, done.id, 0);
+    expect(api.updateTodoPosition).toHaveBeenNthCalledWith(2, active.id, 1);
+});
+
 test("toggles a to-do", async () => {
     api.updateTodo.mockResolvedValue({ ...active, done: true });
     render(<App />);

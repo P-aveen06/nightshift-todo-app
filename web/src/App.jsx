@@ -32,6 +32,7 @@ export default function App() {
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
+    const [draggedId, setDraggedId] = useState(null);
 
     useEffect(() => {
         let active = true;
@@ -101,6 +102,22 @@ export default function App() {
         });
     }
 
+    function reorder(targetId) {
+        if (draggedId === null || draggedId === targetId) return;
+        const from = todos.findIndex((todo) => todo.id === draggedId);
+        const to = todos.findIndex((todo) => todo.id === targetId);
+        if (from < 0 || to < 0) return;
+        const reordered = [...todos];
+        const [moved] = reordered.splice(from, 1);
+        reordered.splice(to, 0, moved);
+        const positioned = reordered.map((todo, position) => ({ ...todo, position }));
+        setTodos(positioned);
+        setDraggedId(null);
+        void runChange(async () => {
+            await Promise.all(positioned.map((todo) => api.updateTodoPosition(todo.id, todo.position)));
+        });
+    }
+
     function clearCompleted() {
         return runChange(async () => {
             await api.clearCompletedTodos();
@@ -130,6 +147,8 @@ export default function App() {
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
                         onDelete={() => remove(todo.id)}
+                        onDragStart={() => setDraggedId(todo.id)}
+                        onDrop={() => reorder(todo.id)}
                     />
                 ))}
             </ul>

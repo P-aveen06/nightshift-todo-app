@@ -56,6 +56,7 @@ test("creates and lists a to-do", async (t) => {
         id: 1,
         title,
         done: false,
+        position: 0,
         createdAt: new Date(todo.createdAt).toISOString(),
     });
     const list = await request();
@@ -73,6 +74,28 @@ test("toggles a to-do and updates its title", async (t) => {
     assert.equal(renamed.status, 200);
     assert.deepEqual(await renamed.json(), { ...todo, done: true, title: "Finish the shift" });
 });
+
+test("updates and lists persisted positions in position order", async (t) => {
+    const request = await start(t);
+    const first = await createTodo(request, "First");
+    const second = await createTodo(request, "Second");
+    const updated = await request(`/${second.id}`, json("PATCH", { position: 0 }));
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).position, 0);
+    const list = await (await request()).json();
+    assert.deepEqual(list.map((todo) => todo.id), [second.id, first.id]);
+    assert.deepEqual(list.map((todo) => todo.position), [0, 1]);
+});
+
+for (const [description, position] of [["negative", -1], ["non-integer", 1.5]]) {
+    test(`rejects a ${description} position`, async (t) => {
+        const request = await start(t);
+        const todo = await createTodo(request, title);
+        const response = await request(`/${todo.id}`, json("PATCH", { position }));
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: "Position must be a non-negative integer" });
+    });
+}
 
 test("deletes a to-do", async (t) => {
     const request = await start(t);
