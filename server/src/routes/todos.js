@@ -30,7 +30,11 @@ export function createTodosRouter(store) {
             }
             changes.done = done;
         }
-        return response.json(store.update(Number(request.params.id), changes));
+        const todo = store.update(Number(request.params.id), changes);
+        if (!todo) {
+            return response.status(404).json({ error: "Todo not found" });
+        }
+        return response.json(todo);
     });
 
     router.delete("/:id", (request, response) => {

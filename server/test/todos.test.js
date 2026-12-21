@@ -61,6 +61,22 @@ test("toggles a to-do and updates its title", async (t) => {
     assert.deepEqual(await renamed.json(), { ...todo, done: true, title: "Finish the shift" });
 });
 
+test("does not reuse an id after deletion", async (t) => {
+    const request = await start(t);
+    const first = await createTodo(request, title);
+    const deletion = await request(`/${first.id}`, { method: "DELETE" });
+    assert.equal(deletion.status, 204);
+    const next = await createTodo(request, "Next item");
+    assert.equal(next.id, first.id + 1);
+});
+
+test("returns a JSON 404 when patching an unknown id", async (t) => {
+    const request = await start(t);
+    const response = await request("/42", json("PATCH", { title: "Updated item" }));
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: "Todo not found" });
+});
+
 test("deletes a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);

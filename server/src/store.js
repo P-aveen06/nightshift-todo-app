@@ -1,5 +1,6 @@
 export function createStore() {
     const todos = [];
+    let nextId = 1;
 
     return {
         list() {
@@ -7,7 +8,7 @@ export function createStore() {
         },
         create(title) {
             const todo = {
-                id: todos.length + 1,
+                id: nextId++,
                 title,
                 done: false,
                 createdAt: new Date().toISOString(),
@@ -17,6 +18,9 @@ export function createStore() {
         },
         update(id, changes) {
             const todo = todos.find((entry) => entry.id === id);
+            if (!todo) {
+                return false;
+            }
             return Object.assign(todo, changes);
         },
         remove(id) {
