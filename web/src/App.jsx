@@ -14,6 +14,15 @@ export default function App() {
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
+    const [theme, setTheme] = useState(() => {
+        const savedTheme = window.localStorage.getItem("theme");
+        return savedTheme === "dark" || savedTheme === "light" ? savedTheme : "light";
+    });
+
+    useEffect(() => {
+        document.documentElement.dataset.theme = theme;
+        window.localStorage.setItem("theme", theme);
+    }, [theme]);
 
     useEffect(() => {
         let active = true;
@@ -73,6 +82,9 @@ export default function App() {
     return (
         <main className="todo-panel">
             <h1>Nightshift</h1>
+            <button type="button" aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`} onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+                {theme === "light" ? "Light" : "Dark"}
+            </button>
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={setFilter} />
             {error && <p role="alert">{error}</p>}

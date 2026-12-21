@@ -15,7 +15,31 @@ beforeEach(() => {
     api.listTodos.mockResolvedValue([active, done]);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    delete document.documentElement.dataset.theme;
+});
+
+ test("defaults to the yellow-accented light theme and switches both ways", () => {
+    render(<App />);
+    expect(screen.getByRole("button", { name: "Switch to dark theme" })).toHaveTextContent("Light");
+    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    expect(screen.getByRole("button", { name: "Switch to light theme" })).toHaveTextContent("Dark");
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
+    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+});
+
+test("restores the saved theme preference after remount", () => {
+    window.localStorage.setItem("theme", "dark");
+    const first = render(<App />);
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    first.unmount();
+    render(<App />);
+    expect(screen.getByRole("button", { name: "Switch to light theme" })).toHaveTextContent("Dark");
+});
 
 test("renders to-dos with their completion state", async () => {
     render(<App />);
