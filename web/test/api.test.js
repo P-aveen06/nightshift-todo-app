@@ -13,7 +13,7 @@ test("reads the collection", async () => {
 });
 
 test.each([
-    ["POST", endpoint, { title: "Plan the shift" }, () => createTodo("Plan the shift")],
+    ["POST", endpoint, { title: "Plan the shift", tags: [] }, () => createTodo("Plan the shift")],
     ["PATCH", `${endpoint}/1`, { done: true }, () => updateTodo(1, { done: true })],
 ])("sends a JSON %s to %s", async (method, path, body, send) => {
     const todo = { id: 1, title: "Plan the shift", done: true, createdAt: "2026-12-19T00:00:00.000Z" };

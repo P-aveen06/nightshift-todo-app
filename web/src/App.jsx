@@ -11,6 +11,7 @@ function matchesFilter(todo, filter) {
 export default function App() {
     const [todos, setTodos] = useState([]);
     const [filter, setFilter] = useState("All");
+    const [tagFilter, setTagFilter] = useState(null);
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -49,9 +50,9 @@ export default function App() {
         }
     }
 
-    function add(title) {
+    function add(title, tags) {
         return runChange(async () => {
-            const todo = await api.createTodo(title);
+            const todo = await api.createTodo(title, tags);
             setTodos((items) => [...items, todo]);
         });
     }
@@ -68,7 +69,7 @@ export default function App() {
     }
 
     const disabled = loading || pending;
-    const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
+    const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter) && (!tagFilter || todo.tags?.includes(tagFilter)));
 
     return (
         <main className="todo-panel">
@@ -84,6 +85,7 @@ export default function App() {
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
                         onDelete={() => remove(todo.id)}
+                        onTagSelect={setTagFilter}
                     />
                 ))}
             </ul>

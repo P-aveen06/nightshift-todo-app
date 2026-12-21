@@ -42,11 +42,22 @@ test("creates and lists a to-do", async (t) => {
     assert.deepEqual(todo, {
         id: 1,
         title,
+        tags: [],
         done: false,
         createdAt: new Date(todo.createdAt).toISOString(),
     });
     const list = await request();
     assert.deepEqual(await list.json(), [todo]);
+});
+
+test("creates and updates tags", async (t) => {
+    const request = await start(t);
+    const created = await request("", json("POST", { title, tags: ["handoff"] }));
+    assert.equal(created.status, 201);
+    const todo = await created.json();
+    assert.deepEqual(todo.tags, ["handoff"]);
+    const updated = await request(`/${todo.id}`, json("PATCH", { tags: ["urgent", "night"] }));
+    assert.deepEqual((await updated.json()).tags, ["urgent", "night"]);
 });
 
 test("toggles a to-do and updates its title", async (t) => {
