@@ -108,6 +108,17 @@ export default function App() {
         });
     }
 
+    function markAllDone() {
+        return runChange(async () => {
+            const incompleteTodos = todos.filter((todo) => !todo.done);
+            const updatedTodos = await Promise.all(incompleteTodos.map((todo) =>
+                api.updateTodo(todo.id, { done: true }),
+            ));
+            const updatesById = new Map(updatedTodos.map((todo) => [todo.id, todo]));
+            setTodos((items) => items.map((todo) => updatesById.get(todo.id) || todo));
+        });
+    }
+
     const disabled = loading || pending;
     const query = search.trim().toLocaleLowerCase();
     const visibleTodos = sortTodos(todos.filter((todo) =>
@@ -121,6 +132,7 @@ export default function App() {
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={setFilter} search={search} onSearch={setSearch} sort={sort} onSort={setSort} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
+            <button type="button" disabled={disabled} onClick={markAllDone}>Mark all done</button>
             {error && <p role="alert">{error}</p>}
             <ul className="todo-list">
                 {visibleTodos.map((todo) => (
@@ -133,7 +145,7 @@ export default function App() {
                     />
                 ))}
             </ul>
-            <footer>{todos.length} {todos.length === 1 ? "item" : "items"} left</footer>
+            <footer>{todos.filter((todo) => !todo.done).length} {todos.filter((todo) => !todo.done).length === 1 ? "item" : "items"} left</footer>
         </main>
     );
 }
