@@ -2,11 +2,11 @@ import express from "express";
 import { createStore } from "./store.js";
 import { createTodosRouter } from "./routes/todos.js";
 
-export function createApp({ staticDir } = {}) {
+export function createApp({ staticDir, persistenceFile } = {}) {
     const app = express();
     app.disable("x-powered-by");
     app.use(express.json());
-    app.use("/api/todos", createTodosRouter(createStore()));
+    app.use("/api/todos", createTodosRouter(createStore(persistenceFile)));
     app.use("/api", (_request, response) => {
         response.status(404).json({ error: "Not found" });
     });

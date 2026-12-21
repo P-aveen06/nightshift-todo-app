@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createApp } from "../src/app.js";
 
 const title = "Plan the shift";
@@ -99,6 +102,33 @@ test("rejects invalid title and done types", async (t) => {
     const invalidDone = await request(path, json("PATCH", { done: "true" }));
     assert.equal(invalidDone.status, 400);
     assert.deepEqual(await invalidDone.json(), { error: "Done must be a boolean" });
+});
+
+test("persists creates, updates, and removals across app instances", async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), "nightshift-todos-"));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const persistenceFile = join(directory, "todos.json");
+    const firstServer = createApp({ persistenceFile }).listen(0, "127.0.0.1");
+    await once(firstServer, "listening");
+    const firstRequest = (path = "", options) => fetch(`http://127.0.0.1:${firstServer.address().port}/api/todos${path}`, options);
+    const todo = await createTodo(firstRequest, title);
+    const updated = await firstRequest(`/${todo.id}`, json("PATCH", { done: true }));
+    assert.equal(updated.status, 200);
+    await new Promise((resolve, reject) => firstServer.close((error) => error ? reject(error) : resolve()));
+
+    const secondServer = createApp({ persistenceFile }).listen(0, "127.0.0.1");
+    t.after(() => new Promise((resolve, reject) => secondServer.close((error) => error ? reject(error) : resolve())));
+    await once(secondServer, "listening");
+    const secondRequest = (path = "", options) => fetch(`http://127.0.0.1:${secondServer.address().port}/api/todos${path}`, options);
+    assert.deepEqual(await (await secondRequest()).json(), [{ ...todo, done: true }]);
+    const removed = await secondRequest(`/${todo.id}`, { method: "DELETE" });
+    assert.equal(removed.status, 204);
+
+    const thirdServer = createApp({ persistenceFile }).listen(0, "127.0.0.1");
+    t.after(() => new Promise((resolve, reject) => thirdServer.close((error) => error ? reject(error) : resolve())));
+    await once(thirdServer, "listening");
+    const thirdRequest = (path = "", options) => fetch(`http://127.0.0.1:${thirdServer.address().port}/api/todos${path}`, options);
+    assert.deepEqual(await (await thirdRequest()).json(), []);
 });
 
 test("returns a JSON error for malformed JSON", async (t) => {
