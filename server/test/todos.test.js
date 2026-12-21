@@ -78,6 +78,14 @@ test("returns a JSON 404 when deleting an unknown id", async (t) => {
     assert.deepEqual(await response.json(), { error: "Todo not found" });
 });
 
+test("accepts a title of 120 characters and rejects a longer title", async (t) => {
+    const request = await start(t);
+    const accepted = await request("", json("POST", { title: "x".repeat(120) }));
+    assert.equal(accepted.status, 201);
+    const rejected = await request("", json("POST", { title: "x".repeat(121) }));
+    assert.equal(rejected.status, 400);
+});
+
 test("rejects empty and whitespace-only titles", async (t) => {
     const request = await start(t);
     const emptyTitle = await request("", json("POST", { title: "" }));

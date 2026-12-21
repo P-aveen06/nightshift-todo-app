@@ -23,6 +23,7 @@ export default function TodoForm({ onAdd, disabled }) {
                 />
                 <button type="submit" disabled={disabled}>Add</button>
             </div>
+            <span>{title.length}/120</span>
         </form>
     );
 }
