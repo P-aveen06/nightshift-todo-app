@@ -131,6 +131,40 @@ test("filters between Active, Done and All", async () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
 
+test("searches to-dos by title and notes", async () => {
+    api.listTodos.mockResolvedValue([
+        { ...active, title: "Prepare rota", notes: "Call the manager" },
+        { ...done, title: "Order supplies", notes: "Review stock" },
+    ]);
+    render(<App />);
+    await screen.findByText("Prepare rota");
+    const search = screen.getByRole("searchbox", { name: "Search" });
+    fireEvent.change(search, { target: { value: "prepare" } });
+    expect(screen.getByText("Prepare rota")).toBeInTheDocument();
+    expect(screen.queryByText("Order supplies")).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "review stock" } });
+    expect(screen.getByText("Order supplies")).toBeInTheDocument();
+    expect(screen.queryByText("Prepare rota")).not.toBeInTheDocument();
+});
+
+test("sorts by created date, due date, priority, and alphabetical order", async () => {
+    api.listTodos.mockResolvedValue([
+        { id: 1, title: "Zulu", done: false, createdAt: "2025-01-01", dueDate: "2025-03-01", priority: "low" },
+        { id: 2, title: "Alpha", done: false, createdAt: "2025-02-01", dueDate: "2025-02-01", priority: "high" },
+    ]);
+    render(<App />);
+    await screen.findByText("Zulu");
+    const order = () => screen.getAllByRole("listitem").map((item) => item.textContent);
+    const select = screen.getByRole("combobox", { name: "Sort by" });
+    expect(order()[0]).toContain("Alpha");
+    fireEvent.change(select, { target: { value: "due" } });
+    expect(order()[0]).toContain("Alpha");
+    fireEvent.change(select, { target: { value: "priority" } });
+    expect(order()[0]).toContain("Alpha");
+    fireEvent.change(select, { target: { value: "alphabetical" } });
+    expect(order()[0]).toContain("Alpha");
+});
+
 test("shows a failed add and keeps the draft", async () => {
     api.createTodo.mockRejectedValue(new Error("Request failed"));
     render(<App />);
