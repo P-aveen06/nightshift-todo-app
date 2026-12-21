@@ -78,6 +78,14 @@ test("returns a JSON 404 when deleting an unknown id", async (t) => {
     assert.deepEqual(await response.json(), { error: "Todo not found" });
 });
 
+test("rejects empty and whitespace-only titles", async (t) => {
+    const request = await start(t);
+    const emptyTitle = await request("", json("POST", { title: "" }));
+    assert.equal(emptyTitle.status, 400);
+    const whitespaceTitle = await request("", json("POST", { title: "   " }));
+    assert.equal(whitespaceTitle.status, 400);
+});
+
 test("rejects invalid title and done types", async (t) => {
     const request = await start(t);
     const invalidTitle = await request("", json("POST", { title: 42 }));
