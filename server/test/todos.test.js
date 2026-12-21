@@ -57,6 +57,27 @@ test("creates and lists a to-do", async (t) => {
     assert.deepEqual(await list.json(), [todo]);
 });
 
+test("rejects invalid due dates on create and update", async (t) => {
+    const request = await start(t);
+    const invalidCreate = await request("", json("POST", { title, dueDate: "2099-02-30" }));
+    assert.equal(invalidCreate.status, 400);
+    assert.deepEqual(await invalidCreate.json(), { error: "Due date must be a valid date" });
+
+    const todo = await createTodo(request, title);
+    const invalidUpdate = await request(`/${todo.id}`, json("PATCH", { dueDate: "not-a-date" }));
+    assert.equal(invalidUpdate.status, 400);
+    assert.deepEqual(await invalidUpdate.json(), { error: "Due date must be a valid date" });
+});
+
+test("clears a due date with null on update", async (t) => {
+    const request = await start(t);
+    const created = await request("", json("POST", { title, dueDate: "2099-12-31" }));
+    const todo = await created.json();
+    const response = await request(`/${todo.id}`, json("PATCH", { dueDate: null }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ...todo, dueDate: null });
+});
+
 test("toggles a to-do and updates its title", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);

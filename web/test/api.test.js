@@ -27,6 +27,21 @@ test.each([
     });
 });
 
+test.each([
+    ["with a due date", { title: "Plan the shift", dueDate: "2099-12-31" }],
+    ["without a due date", { title: "Plan the shift" }],
+])("creates and returns a todo %s", async (_description, body) => {
+    const todo = { id: 1, ...body, done: false, createdAt: "2026-12-19T00:00:00.000Z" };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(todo));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(createTodo(body.title, body.dueDate)).resolves.toEqual(todo);
+    expect(fetchMock).toHaveBeenCalledWith(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+});
+
 test("handles a successful delete without a response body", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
