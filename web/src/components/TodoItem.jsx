@@ -23,7 +23,7 @@ export default function TodoItem({ todo, disabled, onToggle, onDelete, onSaveTit
                         onKeyDown={(event) => {
                             if (event.key === "Enter") {
                                 event.preventDefault();
-                                saveTitle();
+                                saveTitle().catch(() => {});
                             } else if (event.key === "Escape") {
                                 setTitle(todo.title);
                                 setEditing(false);

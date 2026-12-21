@@ -46,6 +46,12 @@ test("toggles a to-do", async () => {
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
 });
 
+test("double-clicking a title opens an inline editor", async () => {
+    render(<App />);
+    fireEvent.doubleClick(await screen.findByText(active.title));
+    expect(screen.getByRole("textbox", { name: `Edit ${active.title}` })).toHaveValue(active.title);
+});
+
 test("saves an inline title with Enter", async () => {
     const updated = { ...active, title: "Updated plan" };
     api.updateTodo.mockResolvedValue(updated);
@@ -56,6 +62,17 @@ test("saves an inline title with Enter", async () => {
     fireEvent.keyDown(input, { key: "Enter" });
     expect(await screen.findByText(updated.title)).toBeInTheDocument();
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { title: updated.title });
+});
+
+test("shows an error when saving an inline title fails", async () => {
+    api.updateTodo.mockRejectedValue(new Error("Request failed"));
+    render(<App />);
+    fireEvent.doubleClick(await screen.findByText(active.title));
+    const input = screen.getByRole("textbox", { name: `Edit ${active.title}` });
+    fireEvent.change(input, { target: { value: "Updated plan" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Request failed");
+    expect(api.updateTodo).toHaveBeenCalledWith(active.id, { title: "Updated plan" });
 });
 
 test("cancels an inline title edit with Escape", async () => {
