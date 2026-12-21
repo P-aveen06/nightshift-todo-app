@@ -17,6 +17,35 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+test("shows a loading message while the initial request is pending", () => {
+    api.listTodos.mockReturnValue(new Promise(() => {}));
+    render(<App />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading to-dos");
+});
+
+test("shows an empty-list message after loading an empty list", async () => {
+    api.listTodos.mockResolvedValue([]);
+    render(<App />);
+    expect(await screen.findByText("No to-dos yet")).toBeInTheDocument();
+});
+
+test("shows a no-match message when the selected filter has no to-dos", async () => {
+    api.listTodos.mockResolvedValue([active]);
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByText("No to-dos match")).toBeInTheDocument();
+});
+
+test("shows a no-match message when the search query has no to-dos", async () => {
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.change(screen.getByRole("textbox", { name: "Search to-dos" }), {
+        target: { value: "no matching item" },
+    });
+    expect(screen.getByText("No to-dos match")).toBeInTheDocument();
+});
+
 test("renders to-dos with their completion state", async () => {
     render(<App />);
     expect(await screen.findByRole("checkbox", { name: active.title })).not.toBeChecked();

@@ -11,6 +11,7 @@ function matchesFilter(todo, filter) {
 export default function App() {
     const [todos, setTodos] = useState([]);
     const [filter, setFilter] = useState("All");
+    const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -68,14 +69,32 @@ export default function App() {
     }
 
     const disabled = loading || pending;
-    const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const visibleTodos = todos.filter((todo) =>
+        matchesFilter(todo, filter) && todo.title.toLowerCase().includes(normalizedQuery)
+    );
+    let statusMessage = "";
+    if (loading) {
+        statusMessage = "Loading to-dos...";
+    } else if (todos.length === 0) {
+        statusMessage = "No to-dos yet";
+    } else if (visibleTodos.length === 0) {
+        statusMessage = "No to-dos match";
+    }
 
     return (
         <main className="todo-panel">
             <h1>Nightshift</h1>
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={setFilter} />
+            <label htmlFor="todo-search">Search to-dos</label>
+            <input
+                id="todo-search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+            />
             {error && <p role="alert">{error}</p>}
+            {statusMessage && <p role={loading ? "status" : undefined}>{statusMessage}</p>}
             <ul className="todo-list">
                 {visibleTodos.map((todo) => (
                     <TodoItem
