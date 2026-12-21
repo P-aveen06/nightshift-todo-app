@@ -62,6 +62,25 @@ test("creates and lists a to-do", async (t) => {
     assert.deepEqual(await list.json(), [todo]);
 });
 
+test("filters to-dos by done while listing all when omitted", async (t) => {
+    const request = await start(t);
+    const completed = await createTodo(request, "Completed");
+    const active = await createTodo(request, "Active");
+    await request(`/${completed.id}`, json("PATCH", { done: true }));
+
+    const completedResponse = await request("?done=true");
+    assert.equal(completedResponse.status, 200);
+    assert.deepEqual(await completedResponse.json(), [{ ...completed, done: true }]);
+
+    const activeResponse = await request("?done=false");
+    assert.equal(activeResponse.status, 200);
+    assert.deepEqual(await activeResponse.json(), [active]);
+
+    const allResponse = await request();
+    assert.equal(allResponse.status, 200);
+    assert.deepEqual(await allResponse.json(), [{ ...completed, done: true }, active]);
+});
+
 test("toggles a to-do and updates its title", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);
