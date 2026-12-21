@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { validatePatchTitle, validatePostTitle } from "../validate.js";
 
 export function createTodosRouter(store) {
     const router = Router();
@@ -21,11 +22,9 @@ export function createTodosRouter(store) {
 
     router.post("/", (request, response) => {
         const { title } = request.body ?? {};
-        if (typeof title !== "string" || title.trim() === "") {
-            return response.status(400).json({ error: "Title must be a string" });
-        }
-        if (title.length > 120) {
-            return response.status(400).json({ error: "Title must be 120 characters or fewer" });
+        const titleError = validatePostTitle(title);
+        if (titleError) {
+            return response.status(400).json({ error: titleError });
         }
         return response.status(201).json(store.create(title));
     });
@@ -34,8 +33,9 @@ export function createTodosRouter(store) {
         const { title, done } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
-            if (typeof title !== "string" || title.trim() === "") {
-                return response.status(400).json({ error: "Title must be a non-empty string" });
+            const titleError = validatePatchTitle(title);
+            if (titleError) {
+                return response.status(400).json({ error: titleError });
             }
             changes.title = title;
         }
