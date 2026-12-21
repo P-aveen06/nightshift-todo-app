@@ -31,3 +31,5 @@ export function createApp({ staticDir } = {}) {
 
     return app;
 }
+
+// spike: integration-branch PR analysis check
