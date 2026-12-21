@@ -3,6 +3,7 @@ import * as api from "./api.js";
 import TodoForm from "./components/TodoForm.jsx";
 import TodoFilters from "./components/TodoFilters.jsx";
 import TodoItem from "./components/TodoItem.jsx";
+import TodoImportExport from "./components/TodoImportExport.jsx";
 
 function matchesFilter(todo, filter) {
     return filter === "All" || todo.done === (filter === "Done");
@@ -100,6 +101,7 @@ export default function App() {
             <p>Total: {count}</p>
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={setFilter} />
+            <TodoImportExport todos={todos} onImport={add} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
             {error && <p role="alert">{error}</p>}
             <ul className="todo-list">
