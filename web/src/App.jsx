@@ -69,6 +69,7 @@ export default function App() {
 
     const disabled = loading || pending;
     const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
+    const remainingCount = todos.filter((todo) => !todo.done).length;
 
     return (
         <main className="todo-panel">
@@ -87,7 +88,7 @@ export default function App() {
                     />
                 ))}
             </ul>
-            <footer>{todos.length} {todos.length === 1 ? "item" : "items"} left</footer>
+            <footer>{remainingCount} {remainingCount === 1 ? "item" : "items"} left</footer>
         </main>
     );
 }

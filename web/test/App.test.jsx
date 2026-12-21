@@ -17,6 +17,17 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+test("footer counts only incomplete to-dos", async () => {
+    render(<App />);
+    expect(await screen.findByText("1 item left")).toBeInTheDocument();
+});
+
+test("footer uses plural wording for multiple incomplete to-dos", async () => {
+    api.listTodos.mockResolvedValue([active, { ...active, id: 3, title: "Another task" }, done]);
+    render(<App />);
+    expect(await screen.findByText("2 items left")).toBeInTheDocument();
+});
+
 test("renders to-dos with their completion state", async () => {
     render(<App />);
     expect(await screen.findByRole("checkbox", { name: active.title })).not.toBeChecked();
