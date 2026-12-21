@@ -71,6 +71,21 @@ test("deletes a to-do", async (t) => {
     assert.deepEqual(await list.json(), []);
 });
 
+test("assigns a unique id after deleting a to-do", async (t) => {
+    const request = await start(t);
+    const first = await createTodo(request, "First item");
+    const second = await createTodo(request, "Second item");
+
+    const deleted = await request(`/${first.id}`, { method: "DELETE" });
+    assert.equal(deleted.status, 204);
+
+    const third = await createTodo(request, "Third item");
+    const list = await request();
+    const surviving = await list.json();
+    assert.deepEqual(surviving.map((todo) => todo.id), [second.id, third.id]);
+    assert.notEqual(third.id, second.id);
+});
+
 test("returns a JSON 404 when deleting an unknown id", async (t) => {
     const request = await start(t);
     const response = await request("/42", { method: "DELETE" });
