@@ -23,6 +23,17 @@ test("renders to-dos with their completion state", async () => {
     expect(screen.getByRole("checkbox", { name: done.title })).toBeChecked();
 });
 
+test("footer counts only active to-dos", async () => {
+    render(<App />);
+    expect(await screen.findByText("1 item left")).toBeInTheDocument();
+});
+
+test("footer shows zero items left when all to-dos are done", async () => {
+    api.listTodos.mockResolvedValue([done]);
+    render(<App />);
+    expect(await screen.findByText("0 items left")).toBeInTheDocument();
+});
+
 test("adds a to-do and clears the form", async () => {
     const todo = { ...active, id: 3, title: draftTitle };
     api.createTodo.mockResolvedValue(todo);
