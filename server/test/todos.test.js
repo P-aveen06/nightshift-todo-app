@@ -99,6 +99,7 @@ test("returns a JSON 404 when deleting an unknown id", async (t) => {
     const request = await start(t);
     const response = await request("/42", { method: "DELETE" });
     assert.equal(response.status, 404);
+    assert.match(response.headers.get("content-type"), /application\/json/);
     assert.deepEqual(await response.json(), { error: "Todo not found" });
 });
 
