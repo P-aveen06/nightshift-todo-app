@@ -31,3 +31,5 @@ export function createApp({ staticDir } = {}) {
 
     return app;
 }
+
+// spike card 2
