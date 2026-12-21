@@ -27,7 +27,7 @@ export function createTodosRouter(store) {
         if (title.length > 120) {
             return response.status(400).json({ error: "Title must be 120 characters or fewer" });
         }
-        return response.status(201).json(store.create(title));
+        return response.status(201).json(store.create(title.trim()));
     });
 
     router.patch("/:id", (request, response) => {
@@ -37,7 +37,7 @@ export function createTodosRouter(store) {
             if (typeof title !== "string" || title.trim() === "") {
                 return response.status(400).json({ error: "Title must be a non-empty string" });
             }
-            changes.title = title;
+            changes.title = title.trim();
         }
         if (done !== undefined) {
             if (typeof done !== "boolean") {
