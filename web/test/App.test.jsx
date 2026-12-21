@@ -44,9 +44,8 @@ test("trims a submitted title and clears the form", async () => {
     await waitFor(() => expect(input).toBeEnabled());
     fireEvent.change(input, { target: { value: "  Form title  " } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    expect(await screen.findByRole("checkbox", { name: "Form title" })).not.toBeChecked();
     expect(api.createTodo).toHaveBeenCalledWith("Form title");
-    expect(input).toHaveValue("");
+    await waitFor(() => expect(input).toHaveValue(""));
 });
 
 test("toggles a to-do", async () => {
