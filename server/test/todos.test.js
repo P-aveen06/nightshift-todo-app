@@ -61,6 +61,13 @@ test("toggles a to-do and updates its title", async (t) => {
     assert.deepEqual(await renamed.json(), { ...todo, done: true, title: "Finish the shift" });
 });
 
+test("returns a JSON 404 when updating an unknown id", async (t) => {
+    const request = await start(t);
+    const response = await request("/42", json("PATCH", {}));
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: "Todo not found" });
+});
+
 test("deletes a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);
