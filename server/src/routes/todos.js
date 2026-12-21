@@ -7,6 +7,14 @@ export function createTodosRouter(store) {
         response.json(store.list());
     });
 
+    router.delete("/", (request, response) => {
+        if (request.query.done !== "true") {
+            return response.status(400).json({ error: "Done must be true" });
+        }
+        store.removeCompleted();
+        return response.status(200).json({ success: true });
+    });
+
     router.post("/", (request, response) => {
         const { title } = request.body ?? {};
         if (typeof title !== "string" || title.trim() === "") {

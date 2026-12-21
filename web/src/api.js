@@ -34,3 +34,7 @@ export function updateTodo(id, changes) {
 export function deleteTodo(id) {
     return request(`/${id}`, { method: "DELETE" });
 }
+
+export function clearCompletedTodos() {
+    return request("?done=true", { method: "DELETE" });
+}

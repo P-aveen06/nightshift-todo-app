@@ -27,5 +27,11 @@ export function createStore() {
             todos.splice(index, 1);
             return true;
         },
+        removeCompleted() {
+            const remaining = todos.filter((todo) => !todo.done);
+            const removed = todos.length - remaining.length;
+            todos.splice(0, todos.length, ...remaining);
+            return removed;
+        },
     };
 }
