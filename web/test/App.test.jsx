@@ -131,6 +131,41 @@ test("filters between Active, Done and All", async () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
 
+test("exports the current list as JSON", async () => {
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
+    expect(createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: "application/json" }));
+    const blob = createObjectURL.mock.calls[0][0];
+    expect(JSON.parse(await blob.text())).toEqual([active, done]);
+    expect(click).toHaveBeenCalled();
+});
+
+test("exports the current list as CSV", async () => {
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    const blob = createObjectURL.mock.calls[0][0];
+    expect(await blob.text()).toContain('"Plan the shift",false');
+    expect(await blob.text()).toContain('"Clock in",true');
+});
+
+test("imports tasks from an uploaded JSON file", async () => {
+    api.createTodo.mockImplementation(async (title) => ({ id: title, title, done: false }));
+    render(<App />);
+    await screen.findByText(active.title);
+    const file = new File([JSON.stringify([{ title: "Imported one" }, { title: "Imported two" }])], "tasks.json", { type: "application/json" });
+    fireEvent.change(screen.getByLabelText("Import"), { target: { files: [file] } });
+    expect(await screen.findByText("Imported one")).toBeInTheDocument();
+    expect(await screen.findByText("Imported two")).toBeInTheDocument();
+    expect(api.createTodo).toHaveBeenCalledWith("Imported one");
+    expect(api.createTodo).toHaveBeenCalledWith("Imported two");
+});
+
 test("shows a failed add and keeps the draft", async () => {
     api.createTodo.mockRejectedValue(new Error("Request failed"));
     render(<App />);
