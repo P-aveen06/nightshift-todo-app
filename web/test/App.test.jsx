@@ -13,9 +13,25 @@ const draftTitle = "Send the report";
 beforeEach(() => {
     vi.resetAllMocks();
     api.listTodos.mockResolvedValue([active, done]);
+    api.getTodoCount.mockResolvedValue(2);
 });
 
 afterEach(cleanup);
+
+test("displays and refreshes the total after adding and deleting a to-do", async () => {
+    api.getTodoCount.mockResolvedValueOnce(0).mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    const todo = { ...active, title: "Count refresh check" };
+    api.createTodo.mockResolvedValue(todo);
+    api.deleteTodo.mockResolvedValue(undefined);
+    render(<App />);
+    expect(await screen.findByText("Total: 0")).toBeInTheDocument();
+    const input = screen.getByRole("textbox", { name: "New to-do" });
+    fireEvent.change(input, { target: { value: todo.title } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByText("Total: 1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: `Delete ${todo.title}` }));
+    expect(await screen.findByText("Total: 0")).toBeInTheDocument();
+});
 
 test("renders to-dos with their completion state", async () => {
     render(<App />);
