@@ -55,6 +55,16 @@ test("toggles a to-do", async () => {
     expect(api.updateTodo).toHaveBeenCalledWith(active.id, { done: true });
 });
 
+test("clears completed to-dos", async () => {
+    api.clearCompletedTodos.mockResolvedValue({ success: true });
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: "Clear completed" }));
+    await waitFor(() => expect(api.clearCompletedTodos).toHaveBeenCalled());
+    expect(screen.getByText(active.title)).toBeInTheDocument();
+    expect(screen.queryByText(done.title)).not.toBeInTheDocument();
+});
+
 test("filters between Active, Done and All", async () => {
     render(<App />);
     await screen.findByText(active.title);

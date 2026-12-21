@@ -71,6 +71,17 @@ test("deletes a to-do", async (t) => {
     assert.deepEqual(await list.json(), []);
 });
 
+test("clears completed to-dos while retaining active ones", async (t) => {
+    const request = await start(t);
+    const completed = await createTodo(request, "Completed");
+    const active = await createTodo(request, "Active");
+    await request(`/${completed.id}`, json("PATCH", { done: true }));
+    const response = await request("?done=true", { method: "DELETE" });
+    assert.equal(response.status, 200);
+    const list = await request();
+    assert.deepEqual(await list.json(), [active]);
+});
+
 test("returns a JSON 404 when deleting an unknown id", async (t) => {
     const request = await start(t);
     const response = await request("/42", { method: "DELETE" });

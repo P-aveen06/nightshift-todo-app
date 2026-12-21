@@ -67,6 +67,13 @@ export default function App() {
         return runChange(() => api.deleteTodo(id));
     }
 
+    function clearCompleted() {
+        return runChange(async () => {
+            await api.clearCompletedTodos();
+            setTodos((items) => items.filter((item) => !item.done));
+        });
+    }
+
     const disabled = loading || pending;
     const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
 
@@ -75,6 +82,7 @@ export default function App() {
             <h1>Nightshift</h1>
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={setFilter} />
+            <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
             {error && <p role="alert">{error}</p>}
             <ul className="todo-list">
                 {visibleTodos.map((todo) => (
