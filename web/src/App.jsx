@@ -8,10 +8,27 @@ function matchesFilter(todo, filter) {
     return filter === "All" || todo.done === (filter === "Done");
 }
 
+export function sortTodos(todos, sort) {
+    const priority = { high: 0, medium: 1, low: 2 };
+    return [...todos].sort((a, b) => {
+        if (sort === "created") return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        if (sort === "due") {
+            const aDue = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+            const bDue = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+            return aDue - bDue;
+        }
+        if (sort === "priority") return (priority[String(a.priority || "").toLowerCase()] ?? 3) - (priority[String(b.priority || "").toLowerCase()] ?? 3);
+        if (sort === "alphabetical") return a.title.localeCompare(b.title);
+        return 0;
+    });
+}
+
 export default function App() {
     const [todos, setTodos] = useState([]);
     const [count, setCount] = useState(0);
     const [filter, setFilter] = useState("All");
+    const [search, setSearch] = useState("");
+    const [sort, setSort] = useState("created");
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -92,14 +109,17 @@ export default function App() {
     }
 
     const disabled = loading || pending;
-    const visibleTodos = todos.filter((todo) => matchesFilter(todo, filter));
+    const query = search.trim().toLocaleLowerCase();
+    const visibleTodos = sortTodos(todos.filter((todo) =>
+        matchesFilter(todo, filter) && (!query || `${todo.title} ${todo.notes || ""}`.toLocaleLowerCase().includes(query)),
+    ), sort);
 
     return (
         <main className="todo-panel">
             <h1>Nightshift</h1>
             <p>Total: {count}</p>
             <TodoForm onAdd={add} disabled={disabled} />
-            <TodoFilters selected={filter} onSelect={setFilter} />
+            <TodoFilters selected={filter} onSelect={setFilter} search={search} onSearch={setSearch} sort={sort} onSort={setSort} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
             {error && <p role="alert">{error}</p>}
             <ul className="todo-list">

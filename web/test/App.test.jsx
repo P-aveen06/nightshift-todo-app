@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import App from "../src/App.jsx";
+import App, { sortTodos } from "../src/App.jsx";
 import * as api from "../src/api.js";
 
 vi.mock("../src/api.js");
@@ -129,6 +129,44 @@ test("filters between Active, Done and All", async () => {
     expect(screen.getByText(done.title)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
+});
+
+test("searches to-dos by title and notes", async () => {
+    api.listTodos.mockResolvedValue([
+        { ...active, title: "Prepare rota", notes: "Call the manager" },
+        { ...done, title: "Order supplies", notes: "Review stock" },
+    ]);
+    render(<App />);
+    await screen.findByText("Prepare rota");
+    const search = screen.getByRole("searchbox", { name: "Search" });
+    fireEvent.change(search, { target: { value: "prepare" } });
+    expect(screen.getByText("Prepare rota")).toBeInTheDocument();
+    expect(screen.queryByText("Order supplies")).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "review stock" } });
+    expect(screen.getByText("Order supplies")).toBeInTheDocument();
+    expect(screen.queryByText("Prepare rota")).not.toBeInTheDocument();
+});
+
+test("sorts by created date, due date, priority, and alphabetical order", async () => {
+    api.listTodos.mockResolvedValue([
+        { id: 1, title: "Zulu", done: false, createdAt: "2025-01-01", dueDate: "2025-03-01", priority: "low" },
+        { id: 2, title: "Alpha", done: false, createdAt: "2025-02-01", dueDate: "2025-02-01", priority: "high" },
+    ]);
+    render(<App />);
+    await screen.findByText("Zulu");
+    const order = () => screen.getAllByRole("listitem").map((item) => item.textContent);
+    expect(order()[0]).toContain("Alpha");
+    fireEvent.click(screen.getByRole("button", { name: "Due date" }));
+    expect(order()[0]).toContain("Alpha");
+    fireEvent.click(screen.getByRole("button", { name: "Priority" }));
+    expect(order()[0]).toContain("Alpha");
+    fireEvent.click(screen.getByRole("button", { name: "Alphabetical" }));
+    expect(order()[0]).toContain("Alpha");
+});
+
+test("an unsupported sort value preserves the input order", () => {
+    const todos = [{ title: "Zulu" }, { title: "Alpha" }];
+    expect(sortTodos(todos, "unsupported")).toEqual(todos);
 });
 
 test("shows a failed add and keeps the draft", async () => {
