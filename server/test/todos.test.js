@@ -87,6 +87,16 @@ test("updates and lists persisted positions in position order", async (t) => {
     assert.deepEqual(list.map((todo) => todo.position), [0, 1]);
 });
 
+for (const [description, position] of [["negative", -1], ["non-integer", 1.5]]) {
+    test(`rejects a ${description} position`, async (t) => {
+        const request = await start(t);
+        const todo = await createTodo(request, title);
+        const response = await request(`/${todo.id}`, json("PATCH", { position }));
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: "Position must be a non-negative integer" });
+    });
+}
+
 test("deletes a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);
