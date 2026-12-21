@@ -18,6 +18,23 @@ export function createStore() {
         },
         update(id, changes) {
             const todo = todos.find((entry) => entry.id === id);
+            if (!todo) return undefined;
+
+            if (changes.position !== undefined && changes.position !== todo.position) {
+                const ordered = this.list();
+                const from = ordered.findIndex((entry) => entry.id === id);
+                const [moved] = ordered.splice(from, 1);
+                const target = Math.min(changes.position, ordered.length);
+                ordered.splice(target, 0, moved);
+                ordered.forEach((entry, position) => {
+                    entry.position = position;
+                });
+                Object.entries(changes).forEach(([key, value]) => {
+                    if (key !== "position") todo[key] = value;
+                });
+                return todo;
+            }
+
             return Object.assign(todo, changes);
         },
         remove(id) {
