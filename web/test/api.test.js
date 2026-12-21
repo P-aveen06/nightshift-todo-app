@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createTodo, deleteTodo, getTodoCount, listTodos, updateTodo } from "../src/api.js";
+import { createTodo, deleteTodo, getTodoCount, listTodos, updateTodo, updateTodoPosition } from "../src/api.js";
 
 const endpoint = "/api/todos";
 
@@ -32,6 +32,17 @@ test.each([
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+    });
+});
+
+test("patches a todo position", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 1, position: 2 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await updateTodoPosition(1, 2);
+    expect(fetchMock).toHaveBeenCalledWith(`${endpoint}/1`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ position: 2 }),
     });
 });
 

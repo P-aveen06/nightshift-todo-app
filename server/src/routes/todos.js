@@ -31,7 +31,7 @@ export function createTodosRouter(store) {
     });
 
     router.patch("/:id", (request, response) => {
-        const { title, done } = request.body ?? {};
+        const { title, done, position } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
             if (typeof title !== "string" || title.trim() === "") {
@@ -44,6 +44,12 @@ export function createTodosRouter(store) {
                 return response.status(400).json({ error: "Done must be a boolean" });
             }
             changes.done = done;
+        }
+        if (position !== undefined) {
+            if (!Number.isInteger(position) || position < 0) {
+                return response.status(400).json({ error: "Position must be a non-negative integer" });
+            }
+            changes.position = position;
         }
         return response.json(store.update(Number(request.params.id), changes));
     });

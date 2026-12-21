@@ -3,13 +3,14 @@ export function createStore() {
 
     return {
         list() {
-            return todos;
+            return [...todos].sort((left, right) => left.position - right.position);
         },
         create(title) {
             const todo = {
                 id: todos.length + 1,
                 title,
                 done: false,
+                position: todos.length,
                 createdAt: new Date().toISOString(),
             };
             todos.push(todo);
@@ -17,6 +18,15 @@ export function createStore() {
         },
         update(id, changes) {
             const todo = todos.find((entry) => entry.id === id);
+            if (changes.position !== undefined && todo) {
+                const ordered = this.list().filter((entry) => entry !== todo);
+                ordered.splice(Math.min(changes.position, ordered.length), 0, todo);
+                ordered.forEach((entry, position) => { entry.position = position; });
+                const otherChanges = { ...changes };
+                delete otherChanges.position;
+                Object.assign(todo, otherChanges);
+                return todo;
+            }
             return Object.assign(todo, changes);
         },
         remove(id) {

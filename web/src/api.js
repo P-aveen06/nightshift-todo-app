@@ -35,6 +35,10 @@ export function updateTodo(id, changes) {
     return request(`/${id}`, jsonOptions("PATCH", changes));
 }
 
+export function updateTodoPosition(id, position) {
+    return updateTodo(id, { position });
+}
+
 export function deleteTodo(id) {
     return request(`/${id}`, { method: "DELETE" });
 }
