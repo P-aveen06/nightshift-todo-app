@@ -69,6 +69,44 @@ export function createTodosRouter(store, activity) {
         return response.status(201).json(todo);
     });
 
+    router.post("/:id/subtasks", (request, response) => {
+        const todo = store.list().find((entry) => entry.id === Number(request.params.id));
+        if (!todo) return response.status(404).json({ error: "Todo not found" });
+        const { title } = request.body ?? {};
+        const titleError = validatePostTitle(title);
+        if (titleError) return response.status(400).json({ error: titleError });
+        if (todo.subtasks.length >= 20) return response.status(409).json({ error: "Subtask limit reached" });
+        if (todo.done) todo.done = false;
+        return response.status(201).json(store.addSubtask(todo.id, title));
+    });
+
+    router.patch("/:id/subtasks/:subtaskId", (request, response) => {
+        const todo = store.list().find((entry) => entry.id === Number(request.params.id));
+        if (!todo) return response.status(404).json({ error: "Todo not found" });
+        const subtask = todo.subtasks.find((item) => item.id === Number(request.params.subtaskId));
+        if (!subtask) return response.status(404).json({ error: "Subtask not found" });
+        const { title, done } = request.body ?? {};
+        if (title !== undefined) {
+            const error = validatePatchTitle(title);
+            if (error) return response.status(400).json({ error });
+        }
+        if (done !== undefined && typeof done !== "boolean") return response.status(400).json({ error: "Done must be a boolean" });
+        if (title !== undefined) subtask.title = title;
+        if (done !== undefined) subtask.done = done;
+        todo.done = todo.subtasks.length > 0 && todo.subtasks.every((item) => item.done);
+        return response.json(subtask);
+    });
+
+    router.delete("/:id/subtasks/:subtaskId", (request, response) => {
+        const todo = store.list().find((entry) => entry.id === Number(request.params.id));
+        if (!todo) return response.status(404).json({ error: "Todo not found" });
+        const index = todo.subtasks.findIndex((item) => item.id === Number(request.params.subtaskId));
+        if (index === -1) return response.status(404).json({ error: "Subtask not found" });
+        todo.subtasks.splice(index, 1);
+        if (todo.done) todo.done = todo.subtasks.length > 0 && todo.subtasks.every((item) => item.done);
+        return response.status(204).end();
+    });
+
     router.patch("/:id", (request, response) => {
         const { title, done, category } = request.body ?? {};
         const changes = {};
@@ -95,6 +133,7 @@ export function createTodosRouter(store, activity) {
         const existing = store.list().find((todo) => todo.id === id);
         if (!existing) return response.status(404).json({ error: "Todo not found" });
         const previous = { ...existing };
+        if (changes.done === true) existing.subtasks.forEach((subtask) => { subtask.done = true; });
         const updated = store.update(id, changes);
         recordUpdate(activity, previous, updated, changes);
         return response.json(updated);
