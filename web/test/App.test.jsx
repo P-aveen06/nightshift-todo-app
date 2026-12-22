@@ -18,6 +18,12 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+test("shows the Nightshift attribution in the footer", async () => {
+    render(<App />);
+    expect(await screen.findByText("Made by Nightshift.")).toBeInTheDocument();
+    expect(screen.getByText("1 item left")).toBeInTheDocument();
+});
+
 test("displays and refreshes the total after adding and deleting a to-do", async () => {
     api.getTodoCount.mockResolvedValueOnce(0).mockResolvedValueOnce(1).mockResolvedValueOnce(0);
     const todo = { ...active, title: "Count refresh check" };
