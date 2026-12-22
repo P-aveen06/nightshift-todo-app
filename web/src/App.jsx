@@ -145,7 +145,10 @@ export default function App() {
                     />
                 ))}
             </ul>
-            <footer>{todos.filter((todo) => !todo.done).length} {todos.filter((todo) => !todo.done).length === 1 ? "item" : "items"} left</footer>
+            <footer>
+                {todos.filter((todo) => !todo.done).length} {todos.filter((todo) => !todo.done).length === 1 ? "item" : "items"} left
+                <span>Made by Nightshift.</span>
+            </footer>
         </main>
     );
 }
