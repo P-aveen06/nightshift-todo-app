@@ -100,6 +100,28 @@ test("returns the to-do count for empty and populated stores", async (t) => {
     assert.deepEqual(await populatedResponse.json(), { count: 2 });
 });
 
+test("trims surrounding title spaces on create and rename while preserving internal spaces", async (t) => {
+    const request = await start(t);
+    const createdResponse = await request("", json("POST", { title: "  Spaces inside a title stay as they are.  " }));
+    assert.equal(createdResponse.status, 201);
+    const created = await createdResponse.json();
+    assert.equal(created.title, "Spaces inside a title stay as they are.");
+
+    const renamedResponse = await request(`/${created.id}`, json("PATCH", { title: "  Bread and  butter  " }));
+    assert.equal(renamedResponse.status, 200);
+    assert.equal((await renamedResponse.json()).title, "Bread and  butter");
+});
+
+test("rejects whitespace-only titles on create and rename", async (t) => {
+    const request = await start(t);
+    const created = await request("", json("POST", { title: "   " }));
+    assert.equal(created.status, 400);
+
+    const todo = await createTodo(request, "Whole title");
+    const renamed = await request(`/${todo.id}`, json("PATCH", { title: "   " }));
+    assert.equal(renamed.status, 400);
+});
+
 test("creates and lists a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);

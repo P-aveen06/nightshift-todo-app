@@ -73,7 +73,7 @@ export function createTodosRouter(store, activity) {
         }
         const noteError = validateNote(note);
         if (noteError) return response.status(400).json({ error: noteError });
-        const todo = store.create(title, category, note);
+        const todo = store.create(title.trim(), category, note);
         activity.record("created", todo);
         return response.status(201).json(todo);
     });
@@ -124,7 +124,7 @@ export function createTodosRouter(store, activity) {
             if (titleError) {
                 return response.status(400).json({ error: titleError });
             }
-            changes.title = title;
+            changes.title = title.trim();
         }
         if (done !== undefined) {
             if (typeof done !== "boolean") {
