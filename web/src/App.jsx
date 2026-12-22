@@ -32,6 +32,8 @@ export function sortTodos(todos, sort) {
 
 export default function App() {
     const [todos, setTodos] = useState([]);
+    const [projects, setProjects] = useState([]);
+    const [projectFilter, setProjectFilter] = useState("All");
     const [count, setCount] = useState(0);
     const [activeCount, setActiveCount] = useState(0);
     const [filter, setFilter] = useState("All");
@@ -71,6 +73,10 @@ export default function App() {
             clearTimeout(timer);
         };
     }, [search, filter, sort, page]);
+
+    useEffect(() => {
+        Promise.resolve(api.listProjects?.() ?? []).then(setProjects).catch((failure) => setError(failure.message));
+    }, []);
 
     useEffect(() => {
         const revision = countRevision.current;
@@ -136,10 +142,10 @@ export default function App() {
         }
     }
 
-    function add(title, category) {
+    function add(title, category, projectId) {
         return runChange(async () => {
             countRevision.current += 1;
-            const todo = await api.createTodo(title, category);
+            const todo = projectId === null || projectId === undefined ? await api.createTodo(title, category) : await api.createTodo(title, category, projectId);
             setTodos((items) => [...items, todo]);
             setCount((value) => value + 1);
             if (!todo.done) setActiveCount((value) => value + 1);
@@ -195,7 +201,7 @@ export default function App() {
     }
 
     const disabled = loading || pending;
-    const visibleTodos = categoryFilter === "All" ? todos : todos.filter((todo) => todo.category === categoryFilter);
+    const visibleTodos = todos.filter((todo) => (categoryFilter === "All" || todo.category === categoryFilter) && (projectFilter === "All" || todo.projectId === Number(projectFilter)));
 
     return (
         <main className="todo-panel">
@@ -207,7 +213,18 @@ export default function App() {
                 <button type="button" disabled={disabled || trash.length === 0} onClick={clearTrash}>Empty trash</button>
                 <ul>{trash.map((todo) => <li key={todo.id}>{todo.title} <button type="button" disabled={disabled} onClick={() => restore(todo.id)}>Restore</button> <button type="button" className="delete-button" disabled={disabled} onClick={() => permanentlyDelete(todo.id)}>Delete forever</button></li>)}</ul>
             </section>}
-            <TodoForm onAdd={add} disabled={disabled} />
+            {/* eslint-disable sonarjs/no-nested-functions */}
+            <section aria-label="Projects">
+                <h2>Projects</h2>
+                <form onSubmit={(event) => { event.preventDefault(); const input = event.currentTarget.elements.projectName; runChange(async () => { const project = await api.createProject(input.value); setProjects((items) => [...items, project]); input.value = ""; }); }}>
+                    <label htmlFor="project-name">Project name</label><input id="project-name" name="projectName" required maxLength="50" disabled={disabled} />
+                    <button type="submit" disabled={disabled}>Add project</button>
+                </form>
+                <ul>{projects.map((project) => <li key={project.id}>{project.name} <button type="button" disabled={disabled} onClick={() => { const name = window.prompt("Project name", project.name); if (name !== null) runChange(async () => { const updated = await api.updateProject(project.id, name); setProjects((items) => items.map((item) => item.id === updated.id ? updated : item)); }); }}>Rename</button> <button type="button" disabled={disabled} onClick={() => runChange(async () => { await api.deleteProject(project.id); setProjects((items) => items.filter((item) => item.id !== project.id)); setTodos((items) => items.map((todo) => todo.projectId === project.id ? { ...todo, projectId: null } : todo)); setProjectFilter("All"); })}>Delete</button></li>)}</ul>
+            </section>
+            {/* eslint-enable sonarjs/no-nested-functions */}
+            <TodoForm onAdd={add} disabled={disabled} projects={projects} />
+            <label>Project filter <select aria-label="Project filter" value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}><option value="All">All projects</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
             <TodoFilters selected={filter} onSelect={(value) => { setFilter(value); setPage(1); }} category={categoryFilter} onCategorySelect={(value) => { setCategoryFilter(value); setPage(1); }} search={search} onSearch={(value) => { setSearch(value); setPage(1); }} sort={sort} onSort={(value) => { setSort(value); setPage(1); }} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
             <button type="button" disabled={disabled} onClick={markAllDone}>Mark all done</button>
@@ -217,6 +234,7 @@ export default function App() {
                     <TodoItem
                         key={todo.id}
                         todo={todo}
+                        projectName={projects.find((project) => project.id === todo.projectId)?.name}
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
                         onDelete={() => remove(todo.id)}

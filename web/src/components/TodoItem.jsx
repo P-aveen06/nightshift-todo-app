@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export default function TodoItem({ todo, disabled, onToggle, onDelete, onSubtaskChange }) {
+export default function TodoItem({ todo, projectName, disabled, onToggle, onDelete, onSubtaskChange }) {
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [draft, setDraft] = useState("");
@@ -25,6 +25,7 @@ export default function TodoItem({ todo, disabled, onToggle, onDelete, onSubtask
                 </form>
             </section>}
             {todo.category && <span className="todo-category">{todo.category}</span>}
+            {projectName && <span className="todo-project">{projectName}</span>}
             <button
                 type="button"
                 className="delete-button"

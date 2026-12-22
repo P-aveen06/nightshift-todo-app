@@ -1,16 +1,19 @@
 export function createStore() {
     const todos = [];
     const trash = [];
+    const projects = [];
     let nextId = 1;
+    let nextProjectId = 1;
 
     return {
         list() {
             return todos;
         },
-        create(title, category) {
+        create(title, category, projectId = null) {
             const todo = {
                 id: nextId++,
                 title,
+                ...(projectId === null ? {} : { projectId }),
                 done: false,
                 subtasks: [],
                 createdAt: new Date().toISOString(),
@@ -22,6 +25,25 @@ export function createStore() {
         update(id, changes) {
             const todo = todos.find((entry) => entry.id === id);
             return Object.assign(todo, changes);
+        },
+        projectsList() { return projects; },
+        createProject(name) {
+            const project = { id: nextProjectId++, name, createdAt: new Date().toISOString() };
+            projects.push(project);
+            return project;
+        },
+        updateProject(id, name) {
+            const project = projects.find((entry) => entry.id === id);
+            if (!project) return null;
+            project.name = name;
+            return project;
+        },
+        deleteProject(id) {
+            const index = projects.findIndex((entry) => entry.id === id);
+            if (index === -1) return false;
+            projects.splice(index, 1);
+            [...todos, ...trash].forEach((todo) => { if (todo.projectId === id) todo.projectId = null; });
+            return true;
         },
         addSubtask(todoId, title) {
             const todo = todos.find((entry) => entry.id === todoId);

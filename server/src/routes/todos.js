@@ -37,8 +37,10 @@ export function createTodosRouter(store, activity) {
         return response.json({ items: filtered.slice((numericPage - 1) * numericPageSize, numericPage * numericPageSize), total, activeTotal: store.list().filter((todo) => !todo.done).length, page: numericPage, pageSize: numericPageSize, pageCount: Math.ceil(total / numericPageSize) });
     });
 
-    router.get("/", (_request, response) => {
-        response.json(store.list());
+    router.get("/", (request, response) => {
+        if (request.query.projectId === undefined) return response.json(store.list());
+        const projectId = Number(request.query.projectId);
+        return response.json(store.list().filter((todo) => todo.projectId === projectId));
     });
 
     router.get("/count", (_request, response) => {
@@ -56,15 +58,16 @@ export function createTodosRouter(store, activity) {
     });
 
     router.post("/", (request, response) => {
-        const { title, category } = request.body ?? {};
+        const { title, category, projectId = null } = request.body ?? {};
         const titleError = validatePostTitle(title);
         if (titleError) {
             return response.status(400).json({ error: titleError });
         }
+        if (projectId !== null && !store.projectsList().some((project) => project.id === projectId)) return response.status(400).json({ error: "Unknown project ID" });
         if (category !== undefined && !["Work", "Home", "Other"].includes(category)) {
             return response.status(400).json({ error: "Category must be Work, Home, or Other" });
         }
-        const todo = store.create(title, category);
+        const todo = store.create(title, category, projectId);
         activity.record("created", todo);
         return response.status(201).json(todo);
     });
@@ -108,7 +111,7 @@ export function createTodosRouter(store, activity) {
     });
 
     router.patch("/:id", (request, response) => {
-        const { title, done, category } = request.body ?? {};
+        const { title, done, category, projectId } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
             const titleError = validatePatchTitle(title);
@@ -122,6 +125,10 @@ export function createTodosRouter(store, activity) {
                 return response.status(400).json({ error: "Done must be a boolean" });
             }
             changes.done = done;
+        }
+        if (projectId !== undefined) {
+            if (projectId !== null && !store.projectsList().some((project) => project.id === projectId)) return response.status(400).json({ error: "Unknown project ID" });
+            changes.projectId = projectId;
         }
         if (category !== undefined) {
             if (!["Work", "Home", "Other"].includes(category)) {
