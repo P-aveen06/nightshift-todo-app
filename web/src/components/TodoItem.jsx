@@ -1,16 +1,32 @@
 import { useState } from "react";
 
-export default function TodoItem({ todo, disabled, onToggle, onDelete, onCopy, onSubtaskChange }) {
+export default function TodoItem({ todo, disabled, onToggle, onDelete, onCopy, onSubtaskChange, onNoteChange }) {
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [draft, setDraft] = useState("");
+    const [editingNote, setEditingNote] = useState(false);
+    const [noteDraft, setNoteDraft] = useState(todo.note || "");
+
+    function saveNote(event) {
+        event.preventDefault();
+        onNoteChange(noteDraft);
+        setEditingNote(false);
+    }
 
     return (
         <li>
-            <label className="todo-title">
-                <input type="checkbox" checked={todo.done} onChange={onToggle} disabled={disabled} />
-                <span>{todo.title}</span>
-            </label>
+            <div className="todo-main">
+                <label className="todo-title">
+                    <input type="checkbox" checked={todo.done} onChange={onToggle} disabled={disabled} />
+                    <span>{todo.title}</span>
+                </label>
+                {todo.note && <p className="todo-note">{todo.note}</p>}
+            </div>
+            {editingNote ? <form className="note-editor" onSubmit={saveNote}>
+                <label>Note for {todo.title}<textarea value={noteDraft} onChange={(event) => setNoteDraft(event.target.value)} disabled={disabled} /></label>
+                <button type="submit" disabled={disabled}>Save note</button>
+                <button type="button" disabled={disabled} onClick={() => { setNoteDraft(todo.note || ""); setEditingNote(false); }}>Cancel note</button>
+            </form> : <button type="button" disabled={disabled} onClick={() => { setNoteDraft(todo.note || ""); setEditingNote(true); }}>{todo.note ? `Edit note of ${todo.title}` : `Add note to ${todo.title}`}</button>}
             <button type="button" aria-expanded={expanded} aria-label={`Subtasks for ${todo.title}`} onClick={() => setExpanded((value) => !value)} disabled={disabled}>Subtasks</button>
             {todo.subtasks?.length > 0 && <span>{todo.subtasks.filter((item) => item.done).length} of {todo.subtasks.length} done</span>}
             {expanded && <section aria-label={`Subtasks for ${todo.title}`}>
