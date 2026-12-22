@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createTodo, deleteTodo, getTodoCount, listActivity, listTodos, searchTodos, updateTodo } from "../src/api.js";
+import { createSubtask, createTodo, deleteSubtask, deleteTodo, getTodoCount, listActivity, listTodos, searchTodos, updateSubtask, updateTodo } from "../src/api.js";
 
 const endpoint = "/api/todos";
 
@@ -41,6 +41,30 @@ test.each([
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
     });
+});
+
+test("creates, updates, and deletes subtasks with the expected requests", async () => {
+    const subtask = { id: 7, title: "Check roster", done: false };
+    const fetchMock = vi.fn()
+        .mockResolvedValueOnce(Response.json(subtask))
+        .mockResolvedValueOnce(Response.json({ ...subtask, title: "Review roster" }))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(createSubtask(1, subtask.title)).resolves.toEqual(subtask);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${endpoint}/1/subtasks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: subtask.title }),
+    });
+    await expect(updateSubtask(1, 7, { title: "Review roster" })).resolves.toEqual({ ...subtask, title: "Review roster" });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${endpoint}/1/subtasks/7`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Review roster" }),
+    });
+    await expect(deleteSubtask(1, 7)).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenNthCalledWith(3, `${endpoint}/1/subtasks/7`, { method: "DELETE" });
 });
 
 test("handles a successful delete without a response body", async () => {
