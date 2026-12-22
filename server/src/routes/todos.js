@@ -18,8 +18,8 @@ export function createTodosRouter(store, activity) {
         if (invalid("order", !["asc", "desc"].includes(order))) return;
         const numericPage = Number(page);
         const numericPageSize = Number(pageSize);
-        if (!/^\\d+$/.test(String(page)) || numericPage < 1) return invalid("page", true);
-        if (!/^\\d+$/.test(String(pageSize)) || numericPageSize < 1 || numericPageSize > 100) return invalid("pageSize", true);
+        if (!/^\d+$/.test(String(page)) || numericPage < 1) return invalid("page", true);
+        if (!/^\d+$/.test(String(pageSize)) || numericPageSize < 1 || numericPageSize > 100) return invalid("pageSize", true);
         const sign = order === "asc" ? 1 : -1;
         const filtered = store.list().filter((todo) => (status === "all" || todo.done === (status === "done")) && todo.title.toLocaleLowerCase().includes(q.toLocaleLowerCase()));
         filtered.sort((a, b) => {
