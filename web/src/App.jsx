@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as api from "./api.js";
 import TodoForm from "./components/TodoForm.jsx";
 import TodoFilters from "./components/TodoFilters.jsx";
@@ -13,10 +13,6 @@ function activitySentence(entry) {
         deleted: `Deleted “${entry.title}”`,
     };
     return sentences[entry.type];
-}
-
-function matchesFilter(todo, filter) {
-    return filter === "All" || todo.done === (filter === "Done");
 }
 
 export function sortTodos(todos, sort) {
@@ -37,6 +33,7 @@ export function sortTodos(todos, sort) {
 export default function App() {
     const [todos, setTodos] = useState([]);
     const [count, setCount] = useState(0);
+    const [activeCount, setActiveCount] = useState(0);
     const [filter, setFilter] = useState("All");
     const [categoryFilter, setCategoryFilter] = useState("All");
     const [search, setSearch] = useState("");
@@ -47,37 +44,37 @@ export default function App() {
     const [activity, setActivity] = useState([]);
     const [activityTotal, setActivityTotal] = useState(0);
     const [activityType, setActivityType] = useState("All");
+    const [page, setPage] = useState(1);
+    const [pageCount, setPageCount] = useState(1);
+    const requestVersion = useRef(0);
+    const countRevision = useRef(0);
 
     useEffect(() => {
         let active = true;
-        api.listTodos().then((items) => {
-            if (active) {
-                setTodos(items);
-            }
-        }).catch((failure) => {
-            if (active) {
+        const version = ++requestVersion.current;
+        const timer = setTimeout(() => {
+            api.searchTodos({ q: search, status: filter.toLowerCase(), sort, page, pageSize: 10 }).then((result) => {
+                if (active && version === requestVersion.current) { setTodos(result.items); setActiveCount(result.activeTotal ?? result.items.filter((todo) => !todo.done).length); setPageCount(Math.max(1, result.pageCount)); }
+            }).catch((failure) => {
+            if (active && version === requestVersion.current) {
                 setError(failure.message);
             }
-        }).finally(() => {
-            if (active) {
-                setLoading(false);
-            }
-        });
+            }).finally(() => { if (active && version === requestVersion.current) setLoading(false); });
+        }, 300);
         Promise.resolve(api.listActivity?.() ?? { items: [], total: 0 }).then((page) => {
             if (active) { setActivity(page.items); setActivityTotal(page.total); }
         }).catch((failure) => { if (active) setError(failure.message); });
-        api.getTodoCount().then((total) => {
-            if (active) {
-                setCount(total.count ?? total);
-            }
-        }).catch((failure) => {
-            if (active) {
-                setError(failure.message);
-            }
-        });
         return () => {
             active = false;
+            clearTimeout(timer);
         };
+    }, [search, filter, sort, page]);
+
+    useEffect(() => {
+        const revision = countRevision.current;
+        api.getTodoCount().then((total) => {
+            if (revision === countRevision.current) setCount(total.count ?? total);
+        }).catch((failure) => setError(failure.message));
     }, []);
 
     async function refreshActivity(type = activityType) {
@@ -109,10 +106,11 @@ export default function App() {
 
     function add(title, category) {
         return runChange(async () => {
+            countRevision.current += 1;
             const todo = await api.createTodo(title, category);
             setTodos((items) => [...items, todo]);
-            const total = await api.getTodoCount();
-            setCount(total.count ?? total);
+            setCount((value) => value + 1);
+            if (!todo.done) setActiveCount((value) => value + 1);
         });
     }
 
@@ -125,10 +123,13 @@ export default function App() {
 
     function remove(id) {
         return runChange(async () => {
+            countRevision.current += 1;
             await api.deleteTodo(id);
+            const removed = todos.find((todo) => todo.id === id);
             setTodos((items) => items.filter((todo) => todo.id !== id));
-            const total = await api.getTodoCount();
-            setCount(total.count ?? total);
+            if (removed && !removed.done) setActiveCount((value) => Math.max(0, value - 1));
+            setCount((value) => Math.max(0, value - 1));
+            if (todos.length === 1 && page > 1) setPage((value) => value - 1);
         });
     }
 
@@ -145,23 +146,21 @@ export default function App() {
             const updatedTodos = await Promise.all(incompleteTodos.map((todo) =>
                 api.updateTodo(todo.id, { done: true }),
             ));
+            setActiveCount(0);
             const updatesById = new Map(updatedTodos.map((todo) => [todo.id, todo]));
             setTodos((items) => items.map((todo) => updatesById.get(todo.id) || todo));
         });
     }
 
     const disabled = loading || pending;
-    const query = search.trim().toLocaleLowerCase();
-    const visibleTodos = sortTodos(todos.filter((todo) =>
-        matchesFilter(todo, filter) && (categoryFilter === "All" || todo.category === categoryFilter) && (!query || `${todo.title} ${todo.notes || ""}`.toLocaleLowerCase().includes(query)),
-    ), sort);
+    const visibleTodos = categoryFilter === "All" ? todos : todos.filter((todo) => todo.category === categoryFilter);
 
     return (
         <main className="todo-panel">
             <h1>Nightshift</h1>
             <p>Total: {count}</p>
             <TodoForm onAdd={add} disabled={disabled} />
-            <TodoFilters selected={filter} onSelect={setFilter} category={categoryFilter} onCategorySelect={setCategoryFilter} search={search} onSearch={setSearch} sort={sort} onSort={setSort} />
+            <TodoFilters selected={filter} onSelect={(value) => { setFilter(value); setPage(1); }} category={categoryFilter} onCategorySelect={(value) => { setCategoryFilter(value); setPage(1); }} search={search} onSearch={(value) => { setSearch(value); setPage(1); }} sort={sort} onSort={(value) => { setSort(value); setPage(1); }} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
             <button type="button" disabled={disabled} onClick={markAllDone}>Mark all done</button>
             {error && <p role="alert">{error}</p>}
@@ -176,6 +175,11 @@ export default function App() {
                     />
                 ))}
             </ul>
+            <nav aria-label="Pagination">
+                <button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button>
+                <span>Page {page} of {pageCount}</span>
+                <button type="button" disabled={page >= pageCount} onClick={() => setPage((value) => value + 1)}>Next</button>
+            </nav>
             <section aria-label="Activity">
                 <h2>Activity</h2>
                 <label>Activity type <select value={activityType} onChange={(event) => { const type = event.target.value; setActivityType(type); refreshActivity(type).catch((failure) => setError(failure.message)); }}>
@@ -186,7 +190,7 @@ export default function App() {
                 {activity.length < activityTotal && <button type="button" onClick={loadMore}>Load more</button>}
             </section>
             <footer>
-                {todos.filter((todo) => !todo.done).length} {todos.filter((todo) => !todo.done).length === 1 ? "item" : "items"} left
+                {activeCount} {activeCount === 1 ? "item" : "items"} left
                 <span>Made by Nightshift.</span>
             </footer>
         </main>

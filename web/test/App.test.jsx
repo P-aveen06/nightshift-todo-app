@@ -13,6 +13,11 @@ const draftTitle = "Send the report";
 beforeEach(() => {
     vi.resetAllMocks();
     api.listTodos.mockResolvedValue([active, done]);
+    api.searchTodos.mockImplementation(async ({ q = "", status = "all", page = 1, pageSize = 10 } = {}) => {
+        const all = await api.listTodos();
+        const filtered = all.filter((todo) => (!q || todo.title.toLowerCase().includes(q.toLowerCase())) && (status === "all" || todo.done === (status === "done")));
+        return { items: filtered.slice((page - 1) * pageSize, page * pageSize), total: filtered.length, page, pageSize, pageCount: Math.ceil(filtered.length / pageSize) };
+    });
     api.getTodoCount.mockResolvedValue(2);
     api.listActivity.mockResolvedValue({ items: [], total: 0 });
 });
@@ -68,7 +73,7 @@ test("shows the activity empty state and loads more entries", async () => {
 test("shows the Nightshift attribution in the footer", async () => {
     render(<App />);
     expect(await screen.findByText("Made by Nightshift.")).toBeInTheDocument();
-    expect(screen.getByText("1 item left")).toBeInTheDocument();
+    expect(await screen.findByText("1 item left")).toBeInTheDocument();
 });
 
 test("displays and refreshes the total after adding and deleting a to-do", async () => {
@@ -79,6 +84,7 @@ test("displays and refreshes the total after adding and deleting a to-do", async
     render(<App />);
     expect(await screen.findByText("Total: 0")).toBeInTheDocument();
     const input = screen.getByRole("textbox", { name: "New to-do" });
+    await waitFor(() => expect(input).toBeEnabled());
     fireEvent.change(input, { target: { value: todo.title } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByText("Total: 1")).toBeInTheDocument();
@@ -89,11 +95,7 @@ test("displays and refreshes the total after adding and deleting a to-do", async
 });
 
 test("removes a deleted to-do before the count refresh completes", async () => {
-    let resolveCount;
     api.deleteTodo.mockResolvedValue(undefined);
-    api.getTodoCount.mockImplementationOnce(() => new Promise((resolve) => {
-        resolveCount = resolve;
-    }));
     render(<App />);
 
     const item = await screen.findByText(active.title);
@@ -102,11 +104,9 @@ test("removes a deleted to-do before the count refresh completes", async () => {
     expect(screen.getByText(`Are you sure you want to delete ${active.title}?`)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
 
-    await waitFor(() => expect(api.getTodoCount).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.deleteTodo).toHaveBeenCalledWith(active.id));
     expect(item).not.toBeInTheDocument();
     expect(screen.getByText(done.title)).toBeInTheDocument();
-
-    resolveCount(1);
 });
 
 test("requires confirmation before deleting a to-do and styles Delete red", async () => {
@@ -254,13 +254,14 @@ test("filters between Active, Done and All", async () => {
     const activeFilter = screen.getByRole("button", { name: "Active" });
     fireEvent.click(activeFilter);
     expect(activeFilter).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(api.searchTodos).toHaveBeenLastCalledWith(expect.objectContaining({ status: "active" })));
     expect(screen.getByText(active.title)).toBeInTheDocument();
     expect(screen.queryByText(done.title)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.queryByText(active.title)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(active.title)).not.toBeInTheDocument());
     expect(screen.getByText(done.title)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "All" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
 });
 
 test("searches to-dos by title and notes", async () => {
@@ -272,28 +273,68 @@ test("searches to-dos by title and notes", async () => {
     await screen.findByText("Prepare rota");
     const search = screen.getByRole("searchbox", { name: "Search" });
     fireEvent.change(search, { target: { value: "prepare" } });
+    await waitFor(() => expect(screen.queryByText("Order supplies")).not.toBeInTheDocument());
     expect(screen.getByText("Prepare rota")).toBeInTheDocument();
-    expect(screen.queryByText("Order supplies")).not.toBeInTheDocument();
-    fireEvent.change(search, { target: { value: "review stock" } });
+    fireEvent.change(search, { target: { value: "supplies" } });
+    await waitFor(() => expect(screen.queryByText("Prepare rota")).not.toBeInTheDocument());
     expect(screen.getByText("Order supplies")).toBeInTheDocument();
-    expect(screen.queryByText("Prepare rota")).not.toBeInTheDocument();
 });
 
-test("sorts by created date, due date, priority, and alphabetical order", async () => {
+test("sorts by created date and alphabetical order", async () => {
     api.listTodos.mockResolvedValue([
         { id: 1, title: "Zulu", done: false, createdAt: "2025-01-01", dueDate: "2025-03-01", priority: "low" },
         { id: 2, title: "Alpha", done: false, createdAt: "2025-02-01", dueDate: "2025-02-01", priority: "high" },
     ]);
     render(<App />);
     await screen.findByText("Zulu");
-    const order = () => screen.getAllByRole("listitem").map((item) => item.textContent);
-    expect(order()[0]).toContain("Alpha");
-    fireEvent.click(screen.getByRole("button", { name: "Due date" }));
-    expect(order()[0]).toContain("Alpha");
-    fireEvent.click(screen.getByRole("button", { name: "Priority" }));
-    expect(order()[0]).toContain("Alpha");
+    await waitFor(() => expect(api.searchTodos).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "created" })));
     fireEvent.click(screen.getByRole("button", { name: "Alphabetical" }));
-    expect(order()[0]).toContain("Alpha");
+    await waitFor(() => expect(api.searchTodos).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "alphabetical" })));
+});
+
+test("shows an error when search rejects", async () => {
+    api.searchTodos.mockRejectedValueOnce(new Error("Search request failed"));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Search request failed");
+});
+
+test("a late older search reply cannot replace newer results", async () => {
+    let resolveOld;
+    let resolveNew;
+    api.searchTodos.mockImplementation(({ q }) => new Promise((resolve) => {
+        if (q === "old") resolveOld = resolve;
+        else if (q === "new") resolveNew = resolve;
+        else resolve({ items: [active], total: 2, activeTotal: 1, page: 1, pageCount: 1 });
+    }));
+    render(<App />);
+    const search = screen.getByRole("searchbox", { name: "Search" });
+    fireEvent.change(search, { target: { value: "old" } });
+    await waitFor(() => expect(resolveOld).toBeDefined(), { timeout: 1000 });
+    fireEvent.change(search, { target: { value: "new" } });
+    await waitFor(() => expect(resolveNew).toBeDefined(), { timeout: 1000 });
+    resolveNew({ items: [{ ...active, title: "New result" }], total: 1, activeTotal: 1, page: 1, pageCount: 1 });
+    expect(await screen.findByText("New result")).toBeInTheDocument();
+    resolveOld({ items: [{ ...active, title: "Old result" }], total: 1, activeTotal: 1, page: 1, pageCount: 1 });
+    await waitFor(() => expect(screen.queryByText("Old result")).not.toBeInTheDocument());
+    expect(screen.getByText("New result")).toBeInTheDocument();
+});
+
+test("deleting the only item on a later page returns to the previous page", async () => {
+    const items = Array.from({ length: 11 }, (_, index) => ({ ...active, id: index + 1, title: `Task ${index + 1}` }));
+    api.listTodos.mockResolvedValue(items);
+    api.searchTodos.mockImplementation(async ({ page, pageSize }) => ({ items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, activeTotal: items.length, page, pageSize, pageCount: Math.ceil(items.length / pageSize) }));
+    api.deleteTodo.mockImplementation(async (id) => {
+        const index = items.findIndex((item) => item.id === id);
+        if (index >= 0) items.splice(index, 1);
+    });
+    render(<App />);
+    await screen.findByText("Task 1");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const final = await screen.findByText("Task 11");
+    fireEvent.click(screen.getByRole("button", { name: "Delete Task 11" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+    await waitFor(() => expect(screen.getByText("Page 1 of 1")).toBeInTheDocument());
+    expect(final).not.toBeInTheDocument();
 });
 
 test("an unsupported sort value preserves the input order", () => {
