@@ -43,8 +43,9 @@ export function getTodoCount() {
     return request("/count");
 }
 
-export function createTodo(title, category, projectId) {
-    return request("", jsonOptions("POST", { title, ...(category ? { category } : {}), ...(projectId !== undefined ? { projectId } : {}) }));
+export function createTodo(title, category, projectId = null) {
+    const payload = { title, projectId, ...(category ? { category } : {}) };
+    return request("", jsonOptions("POST", payload));
 }
 
 async function projectRequest(path, options) {

@@ -29,7 +29,7 @@ test("reads the todo count", async () => {
 });
 
 test.each([
-    ["POST", endpoint, { title: "Plan the shift" }, () => createTodo("Plan the shift")],
+    ["POST", endpoint, { title: "Plan the shift", projectId: null }, () => createTodo("Plan the shift")],
     ["PATCH", `${endpoint}/1`, { done: true }, () => updateTodo(1, { done: true })],
 ])("sends a JSON %s to %s", async (method, path, body, send) => {
     const todo = { id: 1, title: "Plan the shift", done: true, createdAt: "2026-12-19T00:00:00.000Z" };
@@ -51,7 +51,7 @@ test("creates todos with an optional project ID", async () => {
     expect(fetchMock).toHaveBeenCalledWith(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: todo.title, projectId: 2 }) });
     fetchMock.mockClear();
     await createTodo("No project");
-    expect(fetchMock).toHaveBeenCalledWith(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "No project" }) });
+    expect(fetchMock).toHaveBeenCalledWith(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "No project", projectId: null }) });
 });
 
 test("project APIs use their expected paths, methods, bodies, and response handling", async () => {
