@@ -21,16 +21,19 @@ export function createTodosRouter(store) {
     });
 
     router.post("/", (request, response) => {
-        const { title } = request.body ?? {};
+        const { title, category } = request.body ?? {};
         const titleError = validatePostTitle(title);
         if (titleError) {
             return response.status(400).json({ error: titleError });
         }
-        return response.status(201).json(store.create(title));
+        if (category !== undefined && !["Work", "Home", "Other"].includes(category)) {
+            return response.status(400).json({ error: "Category must be Work, Home, or Other" });
+        }
+        return response.status(201).json(store.create(title, category));
     });
 
     router.patch("/:id", (request, response) => {
-        const { title, done } = request.body ?? {};
+        const { title, done, category } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
             const titleError = validatePatchTitle(title);
@@ -44,6 +47,12 @@ export function createTodosRouter(store) {
                 return response.status(400).json({ error: "Done must be a boolean" });
             }
             changes.done = done;
+        }
+        if (category !== undefined) {
+            if (!["Work", "Home", "Other"].includes(category)) {
+                return response.status(400).json({ error: "Category must be Work, Home, or Other" });
+            }
+            changes.category = category;
         }
         return response.json(store.update(Number(request.params.id), changes));
     });

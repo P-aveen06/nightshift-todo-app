@@ -27,6 +27,7 @@ export default function App() {
     const [todos, setTodos] = useState([]);
     const [count, setCount] = useState(0);
     const [filter, setFilter] = useState("All");
+    const [categoryFilter, setCategoryFilter] = useState("All");
     const [search, setSearch] = useState("");
     const [sort, setSort] = useState("created");
     const [loading, setLoading] = useState(true);
@@ -76,9 +77,9 @@ export default function App() {
         }
     }
 
-    function add(title) {
+    function add(title, category) {
         return runChange(async () => {
-            const todo = await api.createTodo(title);
+            const todo = await api.createTodo(title, category);
             setTodos((items) => [...items, todo]);
             const total = await api.getTodoCount();
             setCount(total.count ?? total);
@@ -122,7 +123,7 @@ export default function App() {
     const disabled = loading || pending;
     const query = search.trim().toLocaleLowerCase();
     const visibleTodos = sortTodos(todos.filter((todo) =>
-        matchesFilter(todo, filter) && (!query || `${todo.title} ${todo.notes || ""}`.toLocaleLowerCase().includes(query)),
+        matchesFilter(todo, filter) && (categoryFilter === "All" || todo.category === categoryFilter) && (!query || `${todo.title} ${todo.notes || ""}`.toLocaleLowerCase().includes(query)),
     ), sort);
 
     return (
@@ -130,7 +131,7 @@ export default function App() {
             <h1>Nightshift</h1>
             <p>Total: {count}</p>
             <TodoForm onAdd={add} disabled={disabled} />
-            <TodoFilters selected={filter} onSelect={setFilter} search={search} onSearch={setSearch} sort={sort} onSort={setSort} />
+            <TodoFilters selected={filter} onSelect={setFilter} category={categoryFilter} onCategorySelect={setCategoryFilter} search={search} onSearch={setSearch} sort={sort} onSort={setSort} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
             <button type="button" disabled={disabled} onClick={markAllDone}>Mark all done</button>
             {error && <p role="alert">{error}</p>}

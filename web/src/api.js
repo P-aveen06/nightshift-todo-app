@@ -27,8 +27,8 @@ export function getTodoCount() {
     return request("/count");
 }
 
-export function createTodo(title) {
-    return request("", jsonOptions("POST", { title }));
+export function createTodo(title, category) {
+    return request("", jsonOptions("POST", { title, ...(category ? { category } : {}) }));
 }
 
 export function updateTodo(id, changes) {

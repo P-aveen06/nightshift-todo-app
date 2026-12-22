@@ -74,6 +74,23 @@ test("toggles a to-do and updates its title", async (t) => {
     assert.deepEqual(await renamed.json(), { ...todo, done: true, title: "Finish the shift" });
 });
 
+test("creates and updates categories while supporting uncategorized todos", async (t) => {
+    const request = await start(t);
+    const createdResponse = await request("", json("POST", { title, category: "Work" }));
+    assert.equal(createdResponse.status, 201);
+    const todo = await createdResponse.json();
+    assert.equal(todo.category, "Work");
+    const listed = await request();
+    assert.equal((await listed.json())[0].category, "Work");
+    const updatedResponse = await request(`/${todo.id}`, json("PATCH", { category: "Home" }));
+    assert.equal(updatedResponse.status, 200);
+    assert.equal((await updatedResponse.json()).category, "Home");
+    const uncategorized = await createTodo(request, "Uncategorized");
+    assert.equal(Object.hasOwn(uncategorized, "category"), false);
+    const unchanged = await request(`/${uncategorized.id}`, json("PATCH", { done: true }));
+    assert.equal(Object.hasOwn(await unchanged.json(), "category"), false);
+});
+
 test("deletes a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);

@@ -9,6 +9,7 @@ export default function TodoItem({ todo, disabled, onToggle, onDelete }) {
                 <input type="checkbox" checked={todo.done} onChange={onToggle} disabled={disabled} />
                 <span>{todo.title}</span>
             </label>
+            {todo.category && <span className="todo-category">{todo.category}</span>}
             <button
                 type="button"
                 className="delete-button"
