@@ -13,7 +13,7 @@ export function createStore() {
             const todo = {
                 id: nextId++,
                 title,
-                ...(projectId === null ? {} : { projectId }),
+                projectId,
                 done: false,
                 subtasks: [],
                 createdAt: new Date().toISOString(),

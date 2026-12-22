@@ -38,7 +38,7 @@ test("searches case-insensitively and paginates with deterministic id ties", asy
     await createTodo(request, "Other task");
     const response = await request("/search?q=QUASAR&page=1&pageSize=1&sort=alphabetical&order=desc");
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { items: [{ id: 1, title: "Quasar checklist", done: false, subtasks: [], createdAt: (await (await request()).json())[0].createdAt }], total: 2, activeTotal: 3, page: 1, pageSize: 1, pageCount: 2 });
+    assert.deepEqual(await response.json(), { items: [{ id: 1, title: "Quasar checklist", projectId: null, done: false, subtasks: [], createdAt: (await (await request()).json())[0].createdAt }], total: 2, activeTotal: 3, page: 1, pageSize: 1, pageCount: 2 });
     const empty = await request("/search?q=quasar&page=5&pageSize=1");
     assert.deepEqual((await empty.json()).items, []);
 });
@@ -106,6 +106,7 @@ test("creates and lists a to-do", async (t) => {
     assert.deepEqual(todo, {
         id: 1,
         title,
+        projectId: null,
         done: false,
         subtasks: [],
         createdAt: new Date(todo.createdAt).toISOString(),
@@ -131,9 +132,9 @@ test("creates and updates project assignments and filters by project", async (t)
     const projects = request.base.replace("/todos", "/projects");
     const project = await (await fetch(projects, json("POST", { name: "Planning" }))).json();
     const defaultTodo = await createTodo(request, "Default project");
-    assert.equal(defaultTodo.projectId, undefined);
+    assert.equal(defaultTodo.projectId, null);
     const explicitNull = await request("", json("POST", { title: "No project", projectId: null }));
-    assert.equal((await explicitNull.json()).projectId, undefined);
+    assert.equal((await explicitNull.json()).projectId, null);
     const created = await request("", json("POST", { title: "Assigned", projectId: project.id }));
     const assigned = await created.json();
     assert.equal(assigned.projectId, project.id);
