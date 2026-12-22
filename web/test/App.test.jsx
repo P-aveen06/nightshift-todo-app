@@ -14,9 +14,56 @@ beforeEach(() => {
     vi.resetAllMocks();
     api.listTodos.mockResolvedValue([active, done]);
     api.getTodoCount.mockResolvedValue(2);
+    api.listActivity.mockResolvedValue({ items: [], total: 0 });
 });
 
 afterEach(cleanup);
+
+test("renders activity sentences for each event type", async () => {
+    api.listActivity.mockResolvedValue({ items: [
+        { id: 1, type: "created", title: "One" },
+        { id: 2, type: "renamed", previousTitle: "Two", title: "Two new" },
+        { id: 3, type: "completed", title: "Three" },
+        { id: 4, type: "reopened", title: "Four" },
+        { id: 5, type: "deleted", title: "Five" },
+    ], total: 5 });
+    render(<App />);
+    expect(await screen.findByText("Created “One”")).toBeInTheDocument();
+    expect(screen.getByText("Renamed “Two” to “Two new”")).toBeInTheDocument();
+    expect(screen.getByText("Completed “Three”")).toBeInTheDocument();
+    expect(screen.getByText("Reopened “Four”")).toBeInTheDocument();
+    expect(screen.getByText("Deleted “Five”")).toBeInTheDocument();
+});
+
+test("refreshes activity after a successful to-do change", async () => {
+    api.updateTodo.mockResolvedValue({ ...active, done: true });
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("checkbox", { name: active.title }));
+    await waitFor(() => expect(api.listActivity).toHaveBeenCalledTimes(2));
+    expect(api.listActivity).toHaveBeenLastCalledWith({ limit: 20, offset: 0, type: "All" });
+});
+
+test("filters activity and reports a refresh failure", async () => {
+    api.listActivity.mockResolvedValueOnce({ items: [], total: 0 }).mockRejectedValueOnce(new Error("Activity refresh failed"));
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText("Activity type"), { target: { value: "completed" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Activity refresh failed");
+    expect(api.listActivity).toHaveBeenLastCalledWith({ limit: 20, offset: 0, type: "completed" });
+});
+
+test("shows the activity empty state and loads more entries", async () => {
+    api.listActivity.mockResolvedValueOnce({ items: [], total: 0 })
+        .mockResolvedValueOnce({ items: [{ id: 1, type: "created", title: "First" }], total: 2 })
+        .mockResolvedValueOnce({ items: [{ id: 2, type: "deleted", title: "Second" }], total: 2 });
+    render(<App />);
+    expect(await screen.findByText("No activity yet.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Activity type"), { target: { value: "created" } });
+    expect(await screen.findByText("Created “First”")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByText("Deleted “Second”")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+});
 
 test("shows the Nightshift attribution in the footer", async () => {
     render(<App />);

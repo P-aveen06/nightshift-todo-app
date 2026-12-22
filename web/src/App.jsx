@@ -178,7 +178,7 @@ export default function App() {
             </ul>
             <section aria-label="Activity">
                 <h2>Activity</h2>
-                <label>Activity type <select value={activityType} onChange={(event) => { setActivityType(event.target.value); refreshActivity(event.target.value); }}>
+                <label>Activity type <select value={activityType} onChange={(event) => { const type = event.target.value; setActivityType(type); refreshActivity(type).catch((failure) => setError(failure.message)); }}>
                     <option value="All">All</option><option value="created">Created</option><option value="renamed">Renamed</option><option value="completed">Completed</option><option value="reopened">Reopened</option><option value="deleted">Deleted</option>
                 </select></label>
                 <ul>{activity.map((entry, index) => <li key={`${entry.id}-${entry.createdAt}-${index}`}>{activitySentence(entry)}</li>)}</ul>
