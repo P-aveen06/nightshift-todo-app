@@ -1,6 +1,13 @@
 import { Router } from "express";
 import { validatePatchTitle, validatePostTitle } from "../validate.js";
 
+function validateNote(note) {
+    if (note === undefined) return null;
+    if (typeof note !== "string") return "Note must be a string";
+    if (note.length > 500) return "Note must be 500 characters or fewer";
+    return null;
+}
+
 function recordUpdate(activity, existing, updated, changes) {
     if (changes.title !== undefined && changes.title !== existing.title) activity.record("renamed", updated, existing.title);
     if (changes.done !== undefined && changes.done !== existing.done) activity.record(changes.done ? "completed" : "reopened", updated);
@@ -56,7 +63,7 @@ export function createTodosRouter(store, activity) {
     });
 
     router.post("/", (request, response) => {
-        const { title, category } = request.body ?? {};
+        const { title, category, note } = request.body ?? {};
         const titleError = validatePostTitle(title);
         if (titleError) {
             return response.status(400).json({ error: titleError });
@@ -64,7 +71,9 @@ export function createTodosRouter(store, activity) {
         if (category !== undefined && !["Work", "Home", "Other"].includes(category)) {
             return response.status(400).json({ error: "Category must be Work, Home, or Other" });
         }
-        const todo = store.create(title, category);
+        const noteError = validateNote(note);
+        if (noteError) return response.status(400).json({ error: noteError });
+        const todo = store.create(title, category, note);
         activity.record("created", todo);
         return response.status(201).json(todo);
     });
@@ -108,7 +117,7 @@ export function createTodosRouter(store, activity) {
     });
 
     router.patch("/:id", (request, response) => {
-        const { title, done, category } = request.body ?? {};
+        const { title, done, category, note } = request.body ?? {};
         const changes = {};
         if (title !== undefined) {
             const titleError = validatePatchTitle(title);
@@ -122,6 +131,11 @@ export function createTodosRouter(store, activity) {
                 return response.status(400).json({ error: "Done must be a boolean" });
             }
             changes.done = done;
+        }
+        if (note !== undefined) {
+            const noteError = validateNote(note);
+            if (noteError) return response.status(400).json({ error: noteError });
+            changes.note = note;
         }
         if (category !== undefined) {
             if (!["Work", "Home", "Other"].includes(category)) {

@@ -38,7 +38,7 @@ test("searches case-insensitively and paginates with deterministic id ties", asy
     await createTodo(request, "Other task");
     const response = await request("/search?q=QUASAR&page=1&pageSize=1&sort=alphabetical&order=desc");
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { items: [{ id: 1, title: "Quasar checklist", done: false, subtasks: [], createdAt: (await (await request()).json())[0].createdAt }], total: 2, activeTotal: 3, page: 1, pageSize: 1, pageCount: 2 });
+    assert.deepEqual(await response.json(), { items: [{ id: 1, title: "Quasar checklist", done: false, note: "", subtasks: [], createdAt: (await (await request()).json())[0].createdAt }], total: 2, activeTotal: 3, page: 1, pageSize: 1, pageCount: 2 });
     const empty = await request("/search?q=quasar&page=5&pageSize=1");
     assert.deepEqual((await empty.json()).items, []);
 });
@@ -107,11 +107,42 @@ test("creates and lists a to-do", async (t) => {
         id: 1,
         title,
         done: false,
+        note: "",
         subtasks: [],
         createdAt: new Date(todo.createdAt).toISOString(),
     });
     const list = await request();
     assert.deepEqual(await list.json(), [todo]);
+});
+
+test("creates, updates, clears, and validates notes", async (t) => {
+    const request = await start(t);
+    const created = await request("", json("POST", { title, note: "Call before noon" }));
+    assert.equal(created.status, 201);
+    const todo = await created.json();
+    assert.equal(todo.note, "Call before noon");
+    const defaultTodo = await createTodo(request, "No note");
+    assert.equal(defaultTodo.note, "");
+
+    const set = await request(`/${todo.id}`, json("PATCH", { note: "Bring documents" }));
+    assert.equal(set.status, 200);
+    assert.equal((await set.json()).note, "Bring documents");
+    const cleared = await request(`/${todo.id}`, json("PATCH", { note: "" }));
+    assert.equal((await cleared.json()).note, "");
+
+    for (const [method, body] of [["POST", { title: "Invalid note", note: 7 }], ["PATCH", { note: 7 }]]) {
+        const response = await request(method === "POST" ? "" : `/${todo.id}`, json(method, body));
+        assert.equal(response.status, 400);
+        assert.equal(typeof (await response.json()).error, "string");
+    }
+    const stored = (await (await request()).json()).find((item) => item.id === todo.id);
+    assert.equal(stored.note, "");
+
+    const tooLong = await request(`/${todo.id}`, json("PATCH", { note: "a".repeat(501) }));
+    assert.deepEqual(await tooLong.json(), { error: "Note must be 500 characters or fewer" });
+    const maximum = await request(`/${todo.id}`, json("PATCH", { note: "a".repeat(500) }));
+    assert.equal(maximum.status, 200);
+    assert.equal((await maximum.json()).note, "a".repeat(500));
 });
 
 test("toggles a to-do and updates its title", async (t) => {
