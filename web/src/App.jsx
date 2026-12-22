@@ -121,6 +121,16 @@ export default function App() {
         });
     }
 
+    function subtaskChange(todo, action, subtaskId, changes) {
+        return runChange(async () => {
+            if (action === "create") await api.createSubtask(todo.id, changes.title);
+            if (action === "update") await api.updateSubtask(todo.id, subtaskId, changes);
+            if (action === "delete") await api.deleteSubtask(todo.id, subtaskId);
+            const latest = await api.listTodos();
+            setTodos(latest);
+        });
+    }
+
     function remove(id) {
         return runChange(async () => {
             countRevision.current += 1;
@@ -172,6 +182,7 @@ export default function App() {
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
                         onDelete={() => remove(todo.id)}
+                        onSubtaskChange={subtaskChange.bind(null, todo)}
                     />
                 ))}
             </ul>

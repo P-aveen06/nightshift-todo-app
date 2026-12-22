@@ -36,7 +36,7 @@ test("searches case-insensitively and paginates with deterministic id ties", asy
     await createTodo(request, "Other task");
     const response = await request("/search?q=QUASAR&page=1&pageSize=1&sort=alphabetical&order=desc");
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { items: [{ id: 1, title: "Quasar checklist", done: false, createdAt: (await (await request()).json())[0].createdAt }], total: 2, activeTotal: 3, page: 1, pageSize: 1, pageCount: 2 });
+    assert.deepEqual(await response.json(), { items: [{ id: 1, title: "Quasar checklist", done: false, subtasks: [], createdAt: (await (await request()).json())[0].createdAt }], total: 2, activeTotal: 3, page: 1, pageSize: 1, pageCount: 2 });
     const empty = await request("/search?q=quasar&page=5&pageSize=1");
     assert.deepEqual((await empty.json()).items, []);
 });
@@ -105,6 +105,7 @@ test("creates and lists a to-do", async (t) => {
         id: 1,
         title,
         done: false,
+        subtasks: [],
         createdAt: new Date(todo.createdAt).toISOString(),
     });
     const list = await request();
@@ -202,6 +203,35 @@ test("rejects invalid title and done types", async (t) => {
     const invalidDone = await request(path, json("PATCH", { done: "true" }));
     assert.equal(invalidDone.status, 400);
     assert.deepEqual(await invalidDone.json(), { error: "Done must be a boolean" });
+});
+
+test("manages subtasks and automatically synchronizes to-do completion", async (t) => {
+    const request = await start(t);
+    const todo = await createTodo(request, "Parent");
+    const created = await request(`/${todo.id}/subtasks`, json("POST", { title: "Child" }));
+    assert.equal(created.status, 201);
+    const child = await created.json();
+    assert.deepEqual(child, { id: 1, title: "Child", done: false });
+    const completed = await request(`/${todo.id}/subtasks/${child.id}`, json("PATCH", { done: true }));
+    assert.equal(completed.status, 200);
+    assert.equal((await (await request(`/${todo.id}/subtasks/${child.id}`, json("PATCH", { title: "Renamed" }))).json()).title, "Renamed");
+    assert.equal((await (await request()).json())[0].done, true);
+    const added = await request(`/${todo.id}/subtasks`, json("POST", { title: "Second" }));
+    assert.equal(added.status, 201);
+    assert.equal((await (await request()).json())[0].done, false);
+    const deleted = await request(`/${todo.id}/subtasks/2`, { method: "DELETE" });
+    assert.equal(deleted.status, 204);
+    const parentDone = await request(`/${todo.id}`, json("PATCH", { done: true }));
+    assert.equal((await parentDone.json()).subtasks[0].done, true);
+});
+
+test("returns 404 for unknown subtask parents and children, and caps subtask count", async (t) => {
+    const request = await start(t);
+    assert.equal((await request("/40/subtasks", json("POST", { title: "Missing" }))).status, 404);
+    const todo = await createTodo(request, "Parent");
+    for (let index = 0; index < 20; index += 1) await request(`/${todo.id}/subtasks`, json("POST", { title: `Child ${index}` }));
+    assert.equal((await request(`/${todo.id}/subtasks`, json("POST", { title: "Overflow" }))).status, 409);
+    assert.equal((await request(`/${todo.id}/subtasks/99`, json("PATCH", { done: true }))).status, 404);
 });
 
 test("returns a JSON error for malformed JSON", async (t) => {

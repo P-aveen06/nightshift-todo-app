@@ -6,7 +6,7 @@ import * as api from "../src/api.js";
 
 vi.mock("../src/api.js");
 
-const active = { id: 1, title: "Plan the shift", done: false, createdAt: "2026-12-19T00:00:00.000Z", category: "Work" };
+const active = { id: 1, title: "Plan the shift", done: false, createdAt: "2026-12-19T00:00:00.000Z", category: "Work", subtasks: [] };
 const done = { ...active, id: 2, title: "Clock in", done: true };
 const draftTitle = "Send the report";
 
@@ -23,6 +23,36 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+test.each([
+    ["create", { title: "Check supplies" }, "createSubtask", null, "Check supplies"],
+    ["update", { title: "Review supplies" }, "updateSubtask", 7, "Review supplies"],
+    ["delete", undefined, "deleteSubtask", 7, null],
+])("%ss a subtask through the API and refreshes the todo list", async (action, changes, apiMethod, subtaskId, updatedTitle) => {
+    const original = { ...active, subtasks: [{ id: 7, title: "Check supplies", done: false }] };
+    const refreshed = { ...active, subtasks: updatedTitle ? [{ id: 7, title: updatedTitle, done: false }] : [] };
+    api.listTodos.mockResolvedValueOnce([original]).mockResolvedValueOnce([refreshed]);
+    api[apiMethod].mockResolvedValue({});
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: `Subtasks for ${active.title}` }));
+    if (action === "create") {
+        fireEvent.change(screen.getByRole("textbox", { name: `New subtask for ${active.title}` }), { target: { value: changes.title } });
+        fireEvent.click(screen.getByRole("button", { name: "Add subtask" }));
+    } else if (action === "update") {
+        const rename = screen.getByRole("textbox", { name: "Rename Check supplies" });
+        fireEvent.change(rename, { target: { value: changes.title } });
+        fireEvent.blur(rename);
+    } else {
+        fireEvent.click(screen.getByRole("button", { name: "Delete Check supplies" }));
+    }
+    await waitFor(() => expect(api[apiMethod]).toHaveBeenCalled());
+    if (action === "create") expect(api[apiMethod]).toHaveBeenCalledWith(active.id, changes.title);
+    else if (action === "update") expect(api[apiMethod]).toHaveBeenCalledWith(active.id, subtaskId, changes);
+    else expect(api[apiMethod]).toHaveBeenCalledWith(active.id, subtaskId);
+    await waitFor(() => expect(api.listTodos).toHaveBeenCalledTimes(2));
+    if (updatedTitle) expect(await screen.findByRole("textbox", { name: `Rename ${updatedTitle}` })).toBeInTheDocument();
+    else expect(screen.queryByRole("textbox", { name: "Rename Check supplies" })).not.toBeInTheDocument();
+});
 
 test("renders activity sentences for each event type", async () => {
     api.listActivity.mockResolvedValue({ items: [

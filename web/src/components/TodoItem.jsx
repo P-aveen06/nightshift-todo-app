@@ -1,7 +1,9 @@
 import { useState } from "react";
 
-export default function TodoItem({ todo, disabled, onToggle, onDelete }) {
+export default function TodoItem({ todo, disabled, onToggle, onDelete, onSubtaskChange }) {
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const [draft, setDraft] = useState("");
 
     return (
         <li>
@@ -9,6 +11,19 @@ export default function TodoItem({ todo, disabled, onToggle, onDelete }) {
                 <input type="checkbox" checked={todo.done} onChange={onToggle} disabled={disabled} />
                 <span>{todo.title}</span>
             </label>
+            <button type="button" aria-expanded={expanded} aria-label={`Subtasks for ${todo.title}`} onClick={() => setExpanded((value) => !value)} disabled={disabled}>Subtasks</button>
+            {todo.subtasks?.length > 0 && <span>{todo.subtasks.filter((item) => item.done).length} of {todo.subtasks.length} done</span>}
+            {expanded && <section aria-label={`Subtasks for ${todo.title}`}>
+                {(todo.subtasks || []).map((subtask) => <div key={subtask.id}>
+                    <input type="checkbox" aria-label={subtask.title} checked={subtask.done} disabled={disabled} onChange={(event) => onSubtaskChange("update", subtask.id, { done: event.target.checked })} />
+                    <input aria-label={`Rename ${subtask.title}`} defaultValue={subtask.title} disabled={disabled} onBlur={(event) => { if (event.target.value !== subtask.title) onSubtaskChange("update", subtask.id, { title: event.target.value }); }} />
+                    <button type="button" aria-label={`Delete ${subtask.title}`} disabled={disabled} onClick={() => onSubtaskChange("delete", subtask.id)}>Delete</button>
+                </div>)}
+                <form onSubmit={(event) => { event.preventDefault(); if (draft.trim()) { onSubtaskChange("create", null, { title: draft }); setDraft(""); } }}>
+                    <input aria-label={`New subtask for ${todo.title}`} value={draft} onChange={(event) => setDraft(event.target.value)} disabled={disabled} />
+                    <button type="submit" disabled={disabled}>Add subtask</button>
+                </form>
+            </section>}
             {todo.category && <span className="todo-category">{todo.category}</span>}
             <button
                 type="button"
