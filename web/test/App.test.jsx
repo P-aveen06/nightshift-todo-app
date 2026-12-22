@@ -6,7 +6,7 @@ import * as api from "../src/api.js";
 
 vi.mock("../src/api.js");
 
-const active = { id: 1, title: "Plan the shift", done: false, createdAt: "2026-12-19T00:00:00.000Z" };
+const active = { id: 1, title: "Plan the shift", done: false, createdAt: "2026-12-19T00:00:00.000Z", category: "Work" };
 const done = { ...active, id: 2, title: "Clock in", done: true };
 const draftTitle = "Send the report";
 
@@ -135,8 +135,31 @@ test("adds a to-do and clears the form", async () => {
     fireEvent.change(input, { target: { value: todo.title } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByRole("checkbox", { name: todo.title })).not.toBeChecked();
-    expect(api.createTodo).toHaveBeenCalledWith(todo.title);
+    expect(api.createTodo).toHaveBeenCalledWith(todo.title, undefined);
     expect(input).toHaveValue("");
+});
+
+test("submits the selected category and filters categorized todos", async () => {
+    const work = { ...active, category: "Work" };
+    const home = { ...done, category: "Home" };
+    api.listTodos.mockResolvedValue([work, home]);
+    api.createTodo.mockResolvedValue({ ...active, id: 3, title: "New task", category: "Other" });
+    render(<App />);
+    await screen.findByText(active.title);
+    expect(screen.getAllByText("Work").length).toBeGreaterThan(0);
+    const category = screen.getByLabelText("Category");
+    fireEvent.change(category, { target: { value: "Other" } });
+    const input = screen.getByRole("textbox", { name: "New to-do" });
+    fireEvent.change(input, { target: { value: "New task" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(api.createTodo).toHaveBeenCalledWith("New task", "Other"));
+    const filter = screen.getByLabelText("Category filter");
+    fireEvent.change(filter, { target: { value: "Home" } });
+    expect(screen.getByText(home.title)).toBeInTheDocument();
+    expect(screen.queryByText(work.title)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("option", { name: "Work" })).toHaveLength(2);
+    expect(screen.getAllByRole("option", { name: "Home" })).toHaveLength(2);
+    expect(screen.getAllByRole("option", { name: "Other" })).toHaveLength(2);
 });
 
 test("toggles a to-do", async () => {

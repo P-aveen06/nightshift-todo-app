@@ -5,12 +5,13 @@ export function createStore() {
         list() {
             return todos;
         },
-        create(title) {
+        create(title, category) {
             const todo = {
                 id: todos.length + 1,
                 title,
                 done: false,
                 createdAt: new Date().toISOString(),
+                ...(category === undefined ? {} : { category }),
             };
             todos.push(todo);
             return todo;

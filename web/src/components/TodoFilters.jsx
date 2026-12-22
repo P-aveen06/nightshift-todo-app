@@ -1,6 +1,6 @@
 const filters = ["All", "Active", "Done"];
 
-export default function TodoFilters({ selected, onSelect, search, onSearch, sort, onSort }) {
+export default function TodoFilters({ selected, onSelect, category, onCategorySelect, search, onSearch, sort, onSort }) {
     return (
         <div className="todo-filters">
             <label>
@@ -14,6 +14,12 @@ export default function TodoFilters({ selected, onSelect, search, onSearch, sort
                     </button>
                 ))}
             </div>
+            <label>
+                Category filter
+                <select aria-label="Category filter" value={category} onChange={(event) => onCategorySelect(event.target.value)}>
+                    {["All", "Work", "Home", "Other"].map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
+            </label>
             <div role="group" aria-label="Filter to-dos">
             {filters.map((filter) => (
                 <button
