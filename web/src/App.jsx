@@ -4,6 +4,17 @@ import TodoForm from "./components/TodoForm.jsx";
 import TodoFilters from "./components/TodoFilters.jsx";
 import TodoItem from "./components/TodoItem.jsx";
 
+function activitySentence(entry) {
+    const sentences = {
+        created: `Created “${entry.title}”`,
+        renamed: `Renamed “${entry.previousTitle}” to “${entry.title}”`,
+        completed: `Completed “${entry.title}”`,
+        reopened: `Reopened “${entry.title}”`,
+        deleted: `Deleted “${entry.title}”`,
+    };
+    return sentences[entry.type];
+}
+
 function matchesFilter(todo, filter) {
     return filter === "All" || todo.done === (filter === "Done");
 }
@@ -33,6 +44,9 @@ export default function App() {
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
+    const [activity, setActivity] = useState([]);
+    const [activityTotal, setActivityTotal] = useState(0);
+    const [activityType, setActivityType] = useState("All");
 
     useEffect(() => {
         let active = true;
@@ -49,6 +63,9 @@ export default function App() {
                 setLoading(false);
             }
         });
+        Promise.resolve(api.listActivity?.() ?? { items: [], total: 0 }).then((page) => {
+            if (active) { setActivity(page.items); setActivityTotal(page.total); }
+        }).catch((failure) => { if (active) setError(failure.message); });
         api.getTodoCount().then((total) => {
             if (active) {
                 setCount(total.count ?? total);
@@ -63,11 +80,24 @@ export default function App() {
         };
     }, []);
 
+    async function refreshActivity(type = activityType) {
+        const page = await (api.listActivity?.({ limit: 20, offset: 0, type }) ?? { items: [], total: 0 });
+        setActivity(page.items);
+        setActivityTotal(page.total);
+    }
+
+    async function loadMore() {
+        const page = await (api.listActivity?.({ limit: 20, offset: activity.length, type: activityType }) ?? { items: [], total: 0 });
+        setActivity((items) => [...items, ...page.items]);
+        setActivityTotal(page.total);
+    }
+
     async function runChange(change) {
         setError("");
         setPending(true);
         try {
             await change();
+            await refreshActivity();
             return true;
         } catch (failure) {
             setError(failure.message);
@@ -146,6 +176,15 @@ export default function App() {
                     />
                 ))}
             </ul>
+            <section aria-label="Activity">
+                <h2>Activity</h2>
+                <label>Activity type <select value={activityType} onChange={(event) => { setActivityType(event.target.value); refreshActivity(event.target.value); }}>
+                    <option value="All">All</option><option value="created">Created</option><option value="renamed">Renamed</option><option value="completed">Completed</option><option value="reopened">Reopened</option><option value="deleted">Deleted</option>
+                </select></label>
+                <ul>{activity.map((entry, index) => <li key={`${entry.id}-${entry.createdAt}-${index}`}>{activitySentence(entry)}</li>)}</ul>
+                {activity.length === 0 && <p>No activity yet.</p>}
+                {activity.length < activityTotal && <button type="button" onClick={loadMore}>Load more</button>}
+            </section>
             <footer>
                 {todos.filter((todo) => !todo.done).length} {todos.filter((todo) => !todo.done).length === 1 ? "item" : "items"} left
                 <span>Made by Nightshift.</span>

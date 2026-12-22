@@ -1,7 +1,12 @@
 import { Router } from "express";
 import { validatePatchTitle, validatePostTitle } from "../validate.js";
 
-export function createTodosRouter(store) {
+function recordUpdate(activity, existing, updated, changes) {
+    if (changes.title !== undefined && changes.title !== existing.title) activity.record("renamed", updated, existing.title);
+    if (changes.done !== undefined && changes.done !== existing.done) activity.record(changes.done ? "completed" : "reopened", updated);
+}
+
+export function createTodosRouter(store, activity) {
     const router = Router();
 
     router.get("/", (_request, response) => {
@@ -16,7 +21,9 @@ export function createTodosRouter(store) {
         if (request.query.done !== "true") {
             return response.status(400).json({ error: "Done must be true" });
         }
+        const completed = store.list().filter((todo) => todo.done);
         store.removeCompleted();
+        completed.forEach((todo) => activity.record("deleted", todo));
         return response.status(200).json({ success: true });
     });
 
@@ -29,7 +36,9 @@ export function createTodosRouter(store) {
         if (category !== undefined && !["Work", "Home", "Other"].includes(category)) {
             return response.status(400).json({ error: "Category must be Work, Home, or Other" });
         }
-        return response.status(201).json(store.create(title, category));
+        const todo = store.create(title, category);
+        activity.record("created", todo);
+        return response.status(201).json(todo);
     });
 
     router.patch("/:id", (request, response) => {
@@ -54,13 +63,20 @@ export function createTodosRouter(store) {
             }
             changes.category = category;
         }
-        return response.json(store.update(Number(request.params.id), changes));
+        const id = Number(request.params.id);
+        const existing = store.list().find((todo) => todo.id === id);
+        if (!existing) return response.status(404).json({ error: "Todo not found" });
+        const updated = store.update(id, changes);
+        recordUpdate(activity, existing, updated, changes);
+        return response.json(updated);
     });
 
     router.delete("/:id", (request, response) => {
+        const todo = store.list().find((entry) => entry.id === Number(request.params.id));
         if (!store.remove(Number(request.params.id))) {
             return response.status(404).json({ error: "Todo not found" });
         }
+        activity.record("deleted", todo);
         return response.status(204).end();
     });
 

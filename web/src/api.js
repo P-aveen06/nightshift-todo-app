@@ -19,6 +19,15 @@ function jsonOptions(method, body) {
     };
 }
 
+export function listActivity({ limit = 20, offset = 0, type } = {}) {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (type && type !== "All") params.set("type", type);
+    return fetch(`/api/activity?${params}`).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+    });
+}
+
 export function listTodos() {
     return request();
 }
