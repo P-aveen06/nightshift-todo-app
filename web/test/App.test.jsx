@@ -292,6 +292,51 @@ test("sorts by created date and alphabetical order", async () => {
     await waitFor(() => expect(api.searchTodos).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "alphabetical" })));
 });
 
+test("shows an error when search rejects", async () => {
+    api.searchTodos.mockRejectedValueOnce(new Error("Search request failed"));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Search request failed");
+});
+
+test("a late older search reply cannot replace newer results", async () => {
+    let resolveOld;
+    let resolveNew;
+    api.searchTodos.mockImplementation(({ q }) => new Promise((resolve) => {
+        if (q === "old") resolveOld = resolve;
+        else if (q === "new") resolveNew = resolve;
+        else resolve({ items: [active], total: 2, activeTotal: 1, page: 1, pageCount: 1 });
+    }));
+    render(<App />);
+    const search = screen.getByRole("searchbox", { name: "Search" });
+    fireEvent.change(search, { target: { value: "old" } });
+    await waitFor(() => expect(resolveOld).toBeDefined(), { timeout: 1000 });
+    fireEvent.change(search, { target: { value: "new" } });
+    await waitFor(() => expect(resolveNew).toBeDefined(), { timeout: 1000 });
+    resolveNew({ items: [{ ...active, title: "New result" }], total: 1, activeTotal: 1, page: 1, pageCount: 1 });
+    expect(await screen.findByText("New result")).toBeInTheDocument();
+    resolveOld({ items: [{ ...active, title: "Old result" }], total: 1, activeTotal: 1, page: 1, pageCount: 1 });
+    await waitFor(() => expect(screen.queryByText("Old result")).not.toBeInTheDocument());
+    expect(screen.getByText("New result")).toBeInTheDocument();
+});
+
+test("deleting the only item on a later page returns to the previous page", async () => {
+    const items = Array.from({ length: 11 }, (_, index) => ({ ...active, id: index + 1, title: `Task ${index + 1}` }));
+    api.listTodos.mockResolvedValue(items);
+    api.searchTodos.mockImplementation(async ({ page, pageSize }) => ({ items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, activeTotal: items.length, page, pageSize, pageCount: Math.ceil(items.length / pageSize) }));
+    api.deleteTodo.mockImplementation(async (id) => {
+        const index = items.findIndex((item) => item.id === id);
+        if (index >= 0) items.splice(index, 1);
+    });
+    render(<App />);
+    await screen.findByText("Task 1");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const final = await screen.findByText("Task 11");
+    fireEvent.click(screen.getByRole("button", { name: "Delete Task 11" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+    await waitFor(() => expect(screen.getByText("Page 1 of 1")).toBeInTheDocument());
+    expect(final).not.toBeInTheDocument();
+});
+
 test("an unsupported sort value preserves the input order", () => {
     const todos = [{ title: "Zulu" }, { title: "Alpha" }];
     expect(sortTodos(todos, "unsupported")).toEqual(todos);

@@ -41,9 +41,37 @@ test("searches case-insensitively and paginates with deterministic id ties", asy
     assert.deepEqual((await empty.json()).items, []);
 });
 
+test("filters by status and sorts created and alphabetical in both directions", async (t) => {
+    const request = await start(t);
+    await createTodo(request, "Alpha");
+    const zulu = await createTodo(request, "Zulu");
+    await request(`/${zulu.id}`, json("PATCH", { done: true }));
+    const all = async (query) => (await (await request(`/search?${query}`)).json()).items.map((todo) => todo.title);
+    assert.deepEqual(await all("status=active&sort=alphabetical&order=asc"), ["Alpha"]);
+    assert.deepEqual(await all("status=done"), ["Zulu"]);
+    assert.deepEqual(await all("status=all&sort=alphabetical&order=asc"), ["Alpha", "Zulu"]);
+    assert.deepEqual(await all("sort=alphabetical&order=desc"), ["Zulu", "Alpha"]);
+    assert.deepEqual(await all("sort=created&order=asc"), ["Alpha", "Zulu"]);
+    assert.deepEqual(await all("sort=created&order=desc"), ["Zulu", "Alpha"]);
+});
+
+test("uses search defaults and returns pagination metadata and full GET array", async (t) => {
+    const request = await start(t);
+    await createTodo(request, "First");
+    await createTodo(request, "Second");
+    const defaultResponse = await request("/search");
+    const stored = await (await request()).json();
+    assert.deepEqual(await defaultResponse.json(), { items: [...stored].reverse(), total: 2, activeTotal: 2, page: 1, pageSize: 10, pageCount: 1 });
+    const paged = await request("/search?page=2&pageSize=1&sort=alphabetical&order=asc");
+    assert.deepEqual(await paged.json(), { items: [{ ...(await (await request()).json())[1] }], total: 2, activeTotal: 2, page: 2, pageSize: 1, pageCount: 2 });
+    const pastEnd = await request("/search?page=4&pageSize=1");
+    assert.deepEqual(await pastEnd.json(), { items: [], total: 2, activeTotal: 2, page: 4, pageSize: 1, pageCount: 2 });
+    assert.equal((await (await request()).json()).length, 2);
+});
+
 test("rejects unsupported search options and caps page size", async (t) => {
     const request = await start(t);
-    for (const [query, error] of [["?status=unknown", "status"], ["?sort=priority", "sort"], ["?pageSize=51", "pageSize"]]) {
+    for (const [query, error] of [["?q=a&q=b", "q"], ["?status=unknown", "status"], ["?sort=priority", "sort"], ["?order=sideways", "order"], ["?page=0", "page"], ["?pageSize=nope", "pageSize"], ["?pageSize=51", "pageSize"]]) {
         const response = await request(`/search${query}`);
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), { error });
