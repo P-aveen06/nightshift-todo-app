@@ -54,6 +54,17 @@ test.each([
     else expect(screen.queryByRole("textbox", { name: "Rename Check supplies" })).not.toBeInTheDocument();
 });
 
+test("copies a to-do from the list without reloading", async () => {
+    const copied = { ...active, id: 3, title: "Plan the shift (copy)", done: false };
+    api.copyTodo.mockResolvedValue(copied);
+    render(<App />);
+    await screen.findByText(active.title);
+    fireEvent.click(screen.getByRole("button", { name: `Copy ${active.title}` }));
+    expect(await screen.findByRole("checkbox", { name: copied.title })).not.toBeChecked();
+    expect(api.copyTodo).toHaveBeenCalledWith(active.id);
+    expect(screen.getByText("Total: 3")).toBeInTheDocument();
+});
+
 test("renders activity sentences for each event type", async () => {
     api.listActivity.mockResolvedValue({ items: [
         { id: 1, type: "created", title: "One" },

@@ -78,6 +78,15 @@ export function createTodosRouter(store, activity) {
         return response.status(201).json(todo);
     });
 
+    router.post("/:id/copy", (request, response) => {
+        const original = store.list().find((entry) => entry.id === Number(request.params.id));
+        if (!original) return response.status(404).json({ error: "Todo not found" });
+        const copy = store.create(`${original.title} (copy)`, original.category);
+        original.subtasks.forEach((subtask) => store.addSubtask(copy.id, subtask.title));
+        activity.record("created", copy);
+        return response.status(201).json(copy);
+    });
+
     router.post("/:id/subtasks", (request, response) => {
         const todo = store.list().find((entry) => entry.id === Number(request.params.id));
         if (!todo) return response.status(404).json({ error: "Todo not found" });

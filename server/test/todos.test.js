@@ -196,6 +196,37 @@ test("creates and updates categories while supporting uncategorized todos", asyn
     assert.equal(Object.hasOwn(await unchanged.json(), "category"), false);
 });
 
+test("copies a to-do with ordered incomplete subtasks and preserves the original", async (t) => {
+    const request = await start(t);
+    const originalResponse = await request("", json("POST", { title: "Milk", category: "Work" }));
+    const original = await originalResponse.json();
+    await request(`/${original.id}/subtasks`, json("POST", { title: "Buy oats" }));
+    await request(`/${original.id}/subtasks`, json("POST", { title: "Buy milk" }));
+    await request(`/${original.id}`, json("PATCH", { done: true }));
+
+    const response = await request(`/${original.id}/copy`, { method: "POST" });
+    assert.equal(response.status, 201);
+    const copy = await response.json();
+    assert.notEqual(copy.id, original.id);
+    assert.equal(copy.title, "Milk (copy)");
+    assert.equal(copy.category, "Work");
+    assert.equal(copy.done, false);
+    assert.deepEqual(copy.subtasks.map(({ title, done }) => ({ title, done })), [
+        { title: "Buy oats", done: false },
+        { title: "Buy milk", done: false },
+    ]);
+    const list = await (await request()).json();
+    assert.deepEqual(list.find((todo) => todo.id === original.id).subtasks.map((item) => item.done), [true, true]);
+    assert.equal(list.find((todo) => todo.id === original.id).done, true);
+});
+
+test("copying a missing to-do returns a 404 error", async (t) => {
+    const request = await start(t);
+    const response = await request("/999/copy", { method: "POST" });
+    assert.equal(response.status, 404);
+    assert.equal(typeof (await response.json()).error, "string");
+});
+
 test("deletes a to-do", async (t) => {
     const request = await start(t);
     const todo = await createTodo(request, title);
