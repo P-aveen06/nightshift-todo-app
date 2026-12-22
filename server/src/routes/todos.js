@@ -141,7 +141,7 @@ export function createTodosRouter(store, activity) {
 
     router.delete("/:id", (request, response) => {
         const todo = store.list().find((entry) => entry.id === Number(request.params.id));
-        if (!store.remove(Number(request.params.id))) {
+        if (!store.moveToTrash(Number(request.params.id))) {
             return response.status(404).json({ error: "Todo not found" });
         }
         activity.record("deleted", todo);

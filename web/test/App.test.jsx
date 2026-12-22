@@ -87,6 +87,55 @@ test("filters activity and reports a refresh failure", async () => {
     expect(api.listActivity).toHaveBeenLastCalledWith({ limit: 20, offset: 0, type: "completed" });
 });
 
+test("shows trash actions and restores immediately into the main list and total", async () => {
+    const trashed = { ...active, id: 9, title: "Old task" };
+    api.listTrash.mockResolvedValue([trashed]);
+    api.restoreTodo.mockResolvedValue(trashed);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Trash (0)" }));
+    expect(await screen.findByRole("heading", { name: "Trash (1)" })).toBeInTheDocument();
+    const restoreButton = screen.getByRole("button", { name: "Restore" });
+    await waitFor(() => expect(restoreButton).toBeEnabled());
+    fireEvent.click(restoreButton);
+    expect(await screen.findByRole("checkbox", { name: "Old task" })).toBeInTheDocument();
+    expect(screen.getByText("Total: 3")).toBeInTheDocument();
+    expect(api.restoreTodo).toHaveBeenCalledWith(9);
+});
+
+test("confirms before emptying trash", async () => {
+    const trashed = { ...active, id: 9, title: "Retired checklist" };
+    api.listTrash.mockResolvedValue([trashed]);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Trash (0)" }));
+    const emptyButton = await screen.findByRole("button", { name: "Empty trash" });
+    expect(await screen.findByText(trashed.title)).toBeInTheDocument();
+    await waitFor(() => expect(emptyButton).toBeEnabled());
+    fireEvent.click(emptyButton);
+    expect(confirm).toHaveBeenCalledWith("Empty trash permanently?");
+    expect(api.emptyTrash).not.toHaveBeenCalled();
+    expect(screen.getByText(trashed.title)).toBeInTheDocument();
+    confirm.mockReturnValue(true);
+    fireEvent.click(emptyButton);
+    await waitFor(() => expect(api.emptyTrash).toHaveBeenCalledOnce());
+    expect(screen.queryByText(trashed.title)).not.toBeInTheDocument();
+    confirm.mockRestore();
+});
+
+test("permanently deletes an item from the Trash view", async () => {
+    const trashed = { ...active, id: 12, title: "Archived inventory" };
+    api.listTrash.mockResolvedValue([trashed]);
+    api.permanentlyDeleteTodo.mockResolvedValue(undefined);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Trash (0)" }));
+    expect(await screen.findByText(trashed.title)).toBeInTheDocument();
+    const deleteButton = screen.getByRole("button", { name: "Delete forever" });
+    await waitFor(() => expect(deleteButton).toBeEnabled());
+    fireEvent.click(deleteButton);
+    await waitFor(() => expect(api.permanentlyDeleteTodo).toHaveBeenCalledWith(12));
+    expect(screen.queryByText(trashed.title)).not.toBeInTheDocument();
+});
+
 test("shows the activity empty state and loads more entries", async () => {
     api.listActivity.mockResolvedValueOnce({ items: [], total: 0 })
         .mockResolvedValueOnce({ items: [{ id: 1, type: "created", title: "First" }], total: 2 })

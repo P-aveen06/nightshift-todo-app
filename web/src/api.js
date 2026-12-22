@@ -1,4 +1,5 @@
 const endpoint = "/api/todos";
+const trashEndpoint = "/api/trash";
 
 async function request(path = "", options) {
     const response = await fetch(`${endpoint}${path}`, options);
@@ -67,4 +68,31 @@ export function deleteTodo(id) {
 
 export function clearCompletedTodos() {
     return request("?done=true", { method: "DELETE" });
+}
+
+export function listTrash() {
+    return fetch(trashEndpoint).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+    });
+}
+
+export function restoreTodo(id) {
+    return fetch(`${trashEndpoint}/${id}/restore`, jsonOptions("POST", {})).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+    });
+}
+
+export function permanentlyDeleteTodo(id) {
+    return fetch(`${trashEndpoint}/${id}`, { method: "DELETE" }).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+    });
+}
+
+export function emptyTrash() {
+    return fetch(trashEndpoint, { method: "DELETE" }).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+    });
 }

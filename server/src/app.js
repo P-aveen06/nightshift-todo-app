@@ -3,13 +3,16 @@ import { createStore } from "./store.js";
 import { createTodosRouter } from "./routes/todos.js";
 import { createActivity } from "./activity.js";
 import { createActivityRouter } from "./routes/activity.js";
+import { createTrashRouter } from "./routes/trash.js";
 
 export function createApp({ staticDir } = {}) {
     const app = express();
     app.disable("x-powered-by");
     app.use(express.json());
     const activity = createActivity();
-    app.use("/api/todos", createTodosRouter(createStore(), activity));
+    const store = createStore();
+    app.use("/api/todos", createTodosRouter(store, activity));
+    app.use("/api/trash", createTrashRouter(store));
     app.use("/api/activity", createActivityRouter(activity));
     app.use("/api", (_request, response) => {
         response.status(404).json({ error: "Not found" });

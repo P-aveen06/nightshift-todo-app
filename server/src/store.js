@@ -1,5 +1,7 @@
 export function createStore() {
     const todos = [];
+    const trash = [];
+    let nextId = 1;
 
     return {
         list() {
@@ -7,7 +9,7 @@ export function createStore() {
         },
         create(title, category) {
             const todo = {
-                id: todos.length + 1,
+                id: nextId++,
                 title,
                 done: false,
                 subtasks: [],
@@ -27,19 +29,40 @@ export function createStore() {
             todo.subtasks.push(subtask);
             return subtask;
         },
-        remove(id) {
+        trashList() {
+            return [...trash].sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
+        },
+        moveToTrash(id) {
             const index = todos.findIndex((todo) => todo.id === id);
-            if (index === -1) {
-                return false;
-            }
-            todos.splice(index, 1);
+            if (index === -1) return false;
+            const [todo] = todos.splice(index, 1);
+            trash.push({ ...todo, deletedAt: new Date().toISOString() });
             return true;
         },
-        removeCompleted() {
-            const remaining = todos.filter((todo) => !todo.done);
-            const removed = todos.length - remaining.length;
-            todos.splice(0, todos.length, ...remaining);
+        restore(id) {
+            const index = trash.findIndex((todo) => todo.id === id);
+            if (index === -1) return false;
+            const [todo] = trash.splice(index, 1);
+            const restored = { ...todo };
+            delete restored.deletedAt;
+            todos.push(restored);
+            return restored;
+        },
+        permanentlyDelete(id) {
+            const index = trash.findIndex((todo) => todo.id === id);
+            if (index === -1) return false;
+            trash.splice(index, 1);
+            return true;
+        },
+        emptyTrash() {
+            const removed = trash.length;
+            trash.splice(0, trash.length);
             return removed;
+        },
+        removeCompleted() {
+            const completed = todos.filter((todo) => todo.done);
+            completed.forEach((todo) => this.moveToTrash(todo.id));
+            return completed.length;
         },
     };
 }

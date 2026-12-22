@@ -44,6 +44,8 @@ export default function App() {
     const [activity, setActivity] = useState([]);
     const [activityTotal, setActivityTotal] = useState(0);
     const [activityType, setActivityType] = useState("All");
+    const [trash, setTrash] = useState([]);
+    const [showTrash, setShowTrash] = useState(false);
     const [page, setPage] = useState(1);
     const [pageCount, setPageCount] = useState(1);
     const requestVersion = useRef(0);
@@ -76,6 +78,36 @@ export default function App() {
             if (revision === countRevision.current) setCount(total.count ?? total);
         }).catch((failure) => setError(failure.message));
     }, []);
+
+    async function refreshTrash() {
+        setTrash((await api.listTrash()) ?? []);
+    }
+
+    async function restore(id) {
+        await runChange(async () => {
+            const todo = await api.restoreTodo(id);
+            requestVersion.current += 1;
+            setTrash((items) => items.filter((item) => item.id !== id));
+            setTodos((items) => [...items, todo]);
+            setCount((value) => value + 1);
+            if (!todo.done) setActiveCount((value) => value + 1);
+        });
+    }
+
+    async function permanentlyDelete(id) {
+        await runChange(async () => {
+            await api.permanentlyDeleteTodo(id);
+            setTrash((items) => items.filter((item) => item.id !== id));
+        });
+    }
+
+    async function clearTrash() {
+        if (!window.confirm("Empty trash permanently?")) return;
+        await runChange(async () => {
+            await api.emptyTrash();
+            setTrash([]);
+        });
+    }
 
     async function refreshActivity(type = activityType) {
         const page = await (api.listActivity?.({ limit: 20, offset: 0, type }) ?? { items: [], total: 0 });
@@ -169,6 +201,12 @@ export default function App() {
         <main className="todo-panel">
             <h1>Nightshift</h1>
             <p>Total: {count}</p>
+            <button type="button" onClick={() => { const next = !showTrash; setShowTrash(next); if (next) refreshTrash().catch((failure) => setError(failure.message)); }}>Trash ({trash.length})</button>
+            {showTrash && <section aria-label="Trash">
+                <h2>Trash ({trash.length})</h2>
+                <button type="button" disabled={disabled || trash.length === 0} onClick={clearTrash}>Empty trash</button>
+                <ul>{trash.map((todo) => <li key={todo.id}>{todo.title} <button type="button" disabled={disabled} onClick={() => restore(todo.id)}>Restore</button> <button type="button" className="delete-button" disabled={disabled} onClick={() => permanentlyDelete(todo.id)}>Delete forever</button></li>)}</ul>
+            </section>}
             <TodoForm onAdd={add} disabled={disabled} />
             <TodoFilters selected={filter} onSelect={(value) => { setFilter(value); setPage(1); }} category={categoryFilter} onCategorySelect={(value) => { setCategoryFilter(value); setPage(1); }} search={search} onSearch={(value) => { setSearch(value); setPage(1); }} sort={sort} onSort={(value) => { setSort(value); setPage(1); }} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
