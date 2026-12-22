@@ -7,11 +7,12 @@ export function createStore() {
         list() {
             return todos;
         },
-        create(title, category) {
+        create(title, category, note) {
             const todo = {
                 id: nextId++,
                 title,
                 done: false,
+                note: note ?? "",
                 subtasks: [],
                 createdAt: new Date().toISOString(),
                 ...(category === undefined ? {} : { category }),
