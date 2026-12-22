@@ -146,6 +146,16 @@ export default function App() {
         });
     }
 
+    function copy(todo) {
+        return runChange(async () => {
+            countRevision.current += 1;
+            const copied = await api.copyTodo(todo.id);
+            setTodos((items) => [...items, copied]);
+            setCount((value) => value + 1);
+            setActiveCount((value) => value + 1);
+        });
+    }
+
     function toggle(todo) {
         return runChange(async () => {
             const updated = await api.updateTodo(todo.id, { done: !todo.done });
@@ -219,6 +229,7 @@ export default function App() {
                         todo={todo}
                         disabled={disabled}
                         onToggle={() => toggle(todo)}
+                        onCopy={() => copy(todo)}
                         onDelete={() => remove(todo.id)}
                         onSubtaskChange={subtaskChange.bind(null, todo)}
                     />

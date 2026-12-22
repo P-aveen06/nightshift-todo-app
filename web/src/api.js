@@ -46,6 +46,10 @@ export function createTodo(title, category) {
     return request("", jsonOptions("POST", { title, ...(category ? { category } : {}) }));
 }
 
+export function copyTodo(id) {
+    return request(`/${id}/copy`, jsonOptions("POST", {}));
+}
+
 export function updateTodo(id, changes) {
     return request(`/${id}`, jsonOptions("PATCH", changes));
 }
