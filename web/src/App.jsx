@@ -54,9 +54,9 @@ export default function App() {
         const version = ++requestVersion.current;
         const timer = setTimeout(() => {
             api.searchTodos({ q: search, status: filter.toLowerCase(), sort, page, pageSize: 10 }).then((result) => {
-                if (active && version === requestVersion.current) { setTodos(result.items); setActiveCount(result.activeTotal ?? result.items.filter((todo) => !todo.done).length); setPageCount(result.pageCount); }
+                if (active && version === requestVersion.current) { setTodos(result.items); setActiveCount(result.activeTotal ?? result.items.filter((todo) => !todo.done).length); setPageCount(Math.max(1, result.pageCount)); }
             }).catch((failure) => {
-            if (active) {
+            if (active && version === requestVersion.current) {
                 setError(failure.message);
             }
             }).finally(() => { if (active && version === requestVersion.current) setLoading(false); });
@@ -129,6 +129,7 @@ export default function App() {
             setTodos((items) => items.filter((todo) => todo.id !== id));
             if (removed && !removed.done) setActiveCount((value) => Math.max(0, value - 1));
             setCount((value) => Math.max(0, value - 1));
+            if (todos.length === 1 && page > 1) setPage((value) => value - 1);
         });
     }
 
@@ -159,7 +160,7 @@ export default function App() {
             <h1>Nightshift</h1>
             <p>Total: {count}</p>
             <TodoForm onAdd={add} disabled={disabled} />
-            <TodoFilters selected={filter} onSelect={(value) => { setFilter(value); setPage(1); }} category={categoryFilter} onCategorySelect={setCategoryFilter} search={search} onSearch={(value) => { setSearch(value); setPage(1); }} sort={sort} onSort={(value) => { setSort(value); setPage(1); }} />
+            <TodoFilters selected={filter} onSelect={(value) => { setFilter(value); setPage(1); }} category={categoryFilter} onCategorySelect={(value) => { setCategoryFilter(value); setPage(1); }} search={search} onSearch={(value) => { setSearch(value); setPage(1); }} sort={sort} onSort={(value) => { setSort(value); setPage(1); }} />
             <button type="button" disabled={disabled} onClick={clearCompleted}>Clear completed</button>
             <button type="button" disabled={disabled} onClick={markAllDone}>Mark all done</button>
             {error && <p role="alert">{error}</p>}

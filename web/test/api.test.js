@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createTodo, deleteTodo, getTodoCount, listActivity, listTodos, updateTodo } from "../src/api.js";
+import { createTodo, deleteTodo, getTodoCount, listActivity, listTodos, searchTodos, updateTodo } from "../src/api.js";
 
 const endpoint = "/api/todos";
 
@@ -10,6 +10,14 @@ test("reads the collection", async () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(listTodos()).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledWith(endpoint, undefined);
+});
+
+test("searchTodos targets the search endpoint and serializes options", async () => {
+    const result = { items: [], total: 0, page: 2, pageSize: 5, pageCount: 0 };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(result));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(searchTodos({ q: "plan shift", status: "active", sort: "alphabetical", order: "asc", page: 2, pageSize: 5 })).resolves.toEqual(result);
+    expect(fetchMock).toHaveBeenCalledWith(`${endpoint}/search?q=plan+shift&status=active&sort=alphabetical&order=asc&page=2&pageSize=5`, undefined);
 });
 
 test("reads the todo count", async () => {

@@ -29,6 +29,27 @@ async function createTodo(request, title) {
     return response.json();
 }
 
+test("searches case-insensitively and paginates with deterministic id ties", async (t) => {
+    const request = await start(t);
+    await createTodo(request, "Quasar checklist");
+    await createTodo(request, "quasar checklist");
+    await createTodo(request, "Other task");
+    const response = await request("/search?q=QUASAR&page=1&pageSize=1&sort=alphabetical&order=desc");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { items: [{ id: 1, title: "Quasar checklist", done: false, createdAt: (await (await request()).json())[0].createdAt }], total: 2, activeTotal: 3, page: 1, pageSize: 1, pageCount: 2 });
+    const empty = await request("/search?q=quasar&page=5&pageSize=1");
+    assert.deepEqual((await empty.json()).items, []);
+});
+
+test("rejects unsupported search options and caps page size", async (t) => {
+    const request = await start(t);
+    for (const [query, error] of [["?status=unknown", "status"], ["?sort=priority", "sort"], ["?pageSize=51", "pageSize"]]) {
+        const response = await request(`/search${query}`);
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error });
+    }
+});
+
 test("lists an empty store", async (t) => {
     const request = await start(t);
     const response = await request();

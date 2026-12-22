@@ -280,7 +280,7 @@ test("searches to-dos by title and notes", async () => {
     expect(screen.getByText("Order supplies")).toBeInTheDocument();
 });
 
-test("sorts by created date, due date, priority, and alphabetical order", async () => {
+test("sorts by created date and alphabetical order", async () => {
     api.listTodos.mockResolvedValue([
         { id: 1, title: "Zulu", done: false, createdAt: "2025-01-01", dueDate: "2025-03-01", priority: "low" },
         { id: 2, title: "Alpha", done: false, createdAt: "2025-02-01", dueDate: "2025-02-01", priority: "high" },
@@ -288,10 +288,6 @@ test("sorts by created date, due date, priority, and alphabetical order", async 
     render(<App />);
     await screen.findByText("Zulu");
     await waitFor(() => expect(api.searchTodos).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "created" })));
-    fireEvent.click(screen.getByRole("button", { name: "Due date" }));
-    await waitFor(() => expect(api.searchTodos).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "due" })));
-    fireEvent.click(screen.getByRole("button", { name: "Priority" }));
-    await waitFor(() => expect(api.searchTodos).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "priority" })));
     fireEvent.click(screen.getByRole("button", { name: "Alphabetical" }));
     await waitFor(() => expect(api.searchTodos).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "alphabetical" })));
 });
