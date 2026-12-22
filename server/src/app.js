@@ -1,12 +1,16 @@
 import express from "express";
 import { createStore } from "./store.js";
 import { createTodosRouter } from "./routes/todos.js";
+import { createActivity } from "./activity.js";
+import { createActivityRouter } from "./routes/activity.js";
 
 export function createApp({ staticDir } = {}) {
     const app = express();
     app.disable("x-powered-by");
     app.use(express.json());
-    app.use("/api/todos", createTodosRouter(createStore()));
+    const activity = createActivity();
+    app.use("/api/todos", createTodosRouter(createStore(), activity));
+    app.use("/api/activity", createActivityRouter(activity));
     app.use("/api", (_request, response) => {
         response.status(404).json({ error: "Not found" });
     });

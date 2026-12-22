@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createTodo, deleteTodo, getTodoCount, listTodos, updateTodo } from "../src/api.js";
+import { createTodo, deleteTodo, getTodoCount, listActivity, listTodos, updateTodo } from "../src/api.js";
 
 const endpoint = "/api/todos";
 
@@ -40,6 +40,25 @@ test("handles a successful delete without a response body", async () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(deleteTodo(1)).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith(`${endpoint}/1`, { method: "DELETE" });
+});
+
+test("listActivity builds the default query and parses a successful JSON response", async () => {
+    const page = { items: [], total: 0 };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(page));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(listActivity()).resolves.toEqual(page);
+    expect(fetchMock).toHaveBeenCalledWith("/api/activity?limit=20&offset=0");
+});
+
+test("listActivity includes a requested type in its query", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ items: [], total: 0 })));
+    await listActivity({ type: "completed" });
+    expect(fetch).toHaveBeenCalledWith("/api/activity?limit=20&offset=0&type=completed");
+});
+
+test("listActivity rejects when the API response is not OK", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Activity unavailable" }, { status: 500 })));
+    await expect(listActivity()).rejects.toThrow("Activity unavailable");
 });
 
 test("reports a JSON API error", async () => {
