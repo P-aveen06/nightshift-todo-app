@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createSubtask, createTodo, deleteSubtask, deleteTodo, emptyTrash, getTodoCount, listActivity, listTodos, listTrash, permanentlyDeleteTodo, restoreTodo, searchTodos, updateSubtask, updateTodo } from "../src/api.js";
+import { createProject, createSubtask, createTodo, deleteProject, deleteSubtask, deleteTodo, emptyTrash, getTodoCount, listActivity, listProjects, listTodos, listTrash, permanentlyDeleteTodo, restoreTodo, searchTodos, updateProject, updateSubtask, updateTodo } from "../src/api.js";
 
 const endpoint = "/api/todos";
 
@@ -29,7 +29,7 @@ test("reads the todo count", async () => {
 });
 
 test.each([
-    ["POST", endpoint, { title: "Plan the shift" }, () => createTodo("Plan the shift")],
+    ["POST", endpoint, { title: "Plan the shift", projectId: null }, () => createTodo("Plan the shift")],
     ["PATCH", `${endpoint}/1`, { done: true }, () => updateTodo(1, { done: true })],
 ])("sends a JSON %s to %s", async (method, path, body, send) => {
     const todo = { id: 1, title: "Plan the shift", done: true, createdAt: "2026-12-19T00:00:00.000Z" };
@@ -41,6 +41,33 @@ test.each([
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
     });
+});
+
+test("creates todos with an optional project ID", async () => {
+    const todo = { id: 3, title: "Project task", projectId: 2 };
+    const fetchMock = vi.fn().mockImplementation(() => Response.json(todo));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(createTodo(todo.title, undefined, 2)).resolves.toEqual(todo);
+    expect(fetchMock).toHaveBeenCalledWith(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: todo.title, projectId: 2 }) });
+    fetchMock.mockClear();
+    await createTodo("No project");
+    expect(fetchMock).toHaveBeenCalledWith(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "No project", projectId: null }) });
+});
+
+test("project APIs use their expected paths, methods, bodies, and response handling", async () => {
+    const project = { id: 2, name: "Planning", createdAt: "2026-01-01T00:00:00.000Z" };
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json([project])).mockResolvedValueOnce(Response.json(project)).mockResolvedValueOnce(Response.json({ ...project, name: "Roadmap" })).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(listProjects()).resolves.toEqual([project]);
+    await expect(createProject("Planning")).resolves.toEqual(project);
+    await expect(updateProject(2, "Roadmap")).resolves.toEqual({ ...project, name: "Roadmap" });
+    await expect(deleteProject(2)).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls).toEqual([["/api/projects", undefined], ["/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Planning" }) }], ["/api/projects/2", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Roadmap" }) }], ["/api/projects/2", { method: "DELETE" }]]);
+});
+
+test("project API requests report JSON errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Project not found" }, { status: 404 })));
+    await expect(listProjects()).rejects.toThrow("Project not found");
 });
 
 test("creates, updates, and deletes subtasks with the expected requests", async () => {

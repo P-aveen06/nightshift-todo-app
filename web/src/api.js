@@ -1,5 +1,6 @@
 const endpoint = "/api/todos";
 const trashEndpoint = "/api/trash";
+const projectsEndpoint = "/api/projects";
 
 async function request(path = "", options) {
     const response = await fetch(`${endpoint}${path}`, options);
@@ -42,9 +43,21 @@ export function getTodoCount() {
     return request("/count");
 }
 
-export function createTodo(title, category) {
-    return request("", jsonOptions("POST", { title, ...(category ? { category } : {}) }));
+export function createTodo(title, category, projectId = null) {
+    const payload = { title, projectId, ...(category ? { category } : {}) };
+    return request("", jsonOptions("POST", payload));
 }
+
+async function projectRequest(path, options) {
+    const response = await fetch(`${projectsEndpoint}${path}`, options);
+    if (!response.ok) throw new Error((await response.json()).error);
+    if (response.status !== 204) return response.json();
+}
+
+export function listProjects() { return projectRequest(""); }
+export function createProject(name) { return projectRequest("", jsonOptions("POST", { name })); }
+export function updateProject(id, name) { return projectRequest(`/${id}`, jsonOptions("PATCH", { name })); }
+export function deleteProject(id) { return projectRequest(`/${id}`, { method: "DELETE" }); }
 
 export function updateTodo(id, changes) {
     return request(`/${id}`, jsonOptions("PATCH", changes));

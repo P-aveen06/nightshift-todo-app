@@ -20,6 +20,7 @@ beforeEach(() => {
     });
     api.getTodoCount.mockResolvedValue(2);
     api.listActivity.mockResolvedValue({ items: [], total: 0 });
+    api.listProjects.mockResolvedValue([]);
 });
 
 afterEach(cleanup);
@@ -147,6 +148,56 @@ test("shows the activity empty state and loads more entries", async () => {
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Deleted “Second”")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+});
+
+test("manages projects and assigns one to a new to-do", async () => {
+    const project = { id: 3, name: "Planning" };
+    api.createProject.mockResolvedValue(project);
+    api.updateProject.mockResolvedValue({ ...project, name: "Roadmap" });
+    api.deleteProject.mockResolvedValue(undefined);
+    api.createTodo.mockResolvedValue({ ...active, id: 3, title: "Review plan", projectId: 3 });
+    api.listProjects.mockResolvedValue([project]);
+    vi.spyOn(window, "prompt").mockReturnValue("Roadmap");
+    render(<App />);
+    const projectInput = await screen.findByRole("textbox", { name: "Project name" });
+    await waitFor(() => expect(projectInput).toBeEnabled());
+    fireEvent.change(projectInput, { target: { value: "Planning" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add project" }));
+    await waitFor(() => expect(api.createProject).toHaveBeenCalledWith("Planning"));
+    fireEvent.click(screen.getAllByRole("button", { name: "Rename", exact: true })[0]);
+    await waitFor(() => expect(api.updateProject).toHaveBeenCalledWith(3, "Roadmap"));
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete", exact: true })[0]);
+    await waitFor(() => expect(api.deleteProject).toHaveBeenCalledWith(3));
+});
+
+test("assigns and displays a project and filters projects with existing local filters", async () => {
+    const project = { id: 7, name: "Planning" };
+    const matching = { ...active, id: 10, title: "Alpha plan", projectId: 7, category: "Work" };
+    const other = { ...done, id: 11, title: "Zulu plan", projectId: 8, category: "Work" };
+    api.listProjects.mockResolvedValue([project, { id: 8, name: "Other" }]);
+    api.listTodos.mockResolvedValue([matching, other]);
+    api.searchTodos.mockImplementation(async ({ q = "", status = "all" } = {}) => {
+        const items = [matching, other].filter((todo) => (!q || todo.title.toLowerCase().includes(q.toLowerCase())) && (status === "all" || todo.done === (status === "done")));
+        return { items, total: items.length, activeTotal: 1, page: 1, pageCount: 1 };
+    });
+    api.createTodo.mockResolvedValue(matching);
+    render(<App />);
+    await screen.findAllByRole("option", { name: "Planning" });
+    const projectSelect = screen.getByLabelText("Project");
+    await waitFor(() => expect(projectSelect).toBeEnabled());
+    fireEvent.change(projectSelect, { target: { value: "7" } });
+    const title = screen.getByRole("textbox", { name: "New to-do" });
+    fireEvent.change(title, { target: { value: "Alpha plan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(api.createTodo).toHaveBeenCalledWith("Alpha plan", undefined, 7));
+    fireEvent.change(screen.getByLabelText("Project filter"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Category filter"), { target: { value: "Work" } });
+    fireEvent.click(screen.getByRole("button", { name: "Active" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), { target: { value: "Alpha" } });
+    fireEvent.click(screen.getByRole("button", { name: "Alphabetical" }));
+    expect(await screen.findByText("Alpha plan")).toBeInTheDocument();
+    expect(screen.getByText("Planning", { selector: ".todo-project" })).toBeInTheDocument();
+    expect(screen.queryByText("Zulu plan")).not.toBeInTheDocument();
 });
 
 test("shows the Nightshift attribution in the footer", async () => {
