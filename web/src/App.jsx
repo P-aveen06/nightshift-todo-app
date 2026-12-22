@@ -163,6 +163,13 @@ export default function App() {
         });
     }
 
+    function updateNote(todo, note) {
+        return runChange(async () => {
+            const updated = await api.updateTodo(todo.id, { note });
+            setTodos((items) => items.map((item) => item.id === updated.id ? updated : item));
+        });
+    }
+
     function subtaskChange(todo, action, subtaskId, changes) {
         return runChange(async () => {
             if (action === "create") await api.createSubtask(todo.id, changes.title);
@@ -232,6 +239,7 @@ export default function App() {
                         onCopy={() => copy(todo)}
                         onDelete={() => remove(todo.id)}
                         onSubtaskChange={subtaskChange.bind(null, todo)}
+                        onNoteChange={(note) => updateNote(todo, note)}
                     />
                 ))}
             </ul>

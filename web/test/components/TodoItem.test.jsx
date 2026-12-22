@@ -15,11 +15,36 @@ const todo = {
 
 afterEach(() => document.body.innerHTML = "");
 
-function renderTodo() {
+function renderTodo(item = todo, onNoteChange = vi.fn()) {
     const onSubtaskChange = vi.fn();
-    render(<TodoItem todo={todo} disabled={false} onToggle={vi.fn()} onDelete={vi.fn()} onSubtaskChange={onSubtaskChange} />);
-    return onSubtaskChange;
+    render(<TodoItem todo={item} disabled={false} onToggle={vi.fn()} onDelete={vi.fn()} onSubtaskChange={onSubtaskChange} onNoteChange={onNoteChange} />);
+    return { onSubtaskChange, onNoteChange };
 }
+
+test("adds, saves, and cancels a note", () => {
+    const onNoteChange = vi.fn();
+    renderTodo({ ...todo, note: "Existing note" }, onNoteChange);
+    expect(screen.getByText("Existing note")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: `Edit note of ${todo.title}` }));
+    const editor = screen.getByRole("textbox", { name: `Note for ${todo.title}` });
+    fireEvent.change(editor, { target: { value: "Updated note" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel note" }));
+    expect(onNoteChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("textbox", { name: `Note for ${todo.title}` })).not.toBeInTheDocument();
+    expect(screen.getByText("Existing note")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: `Edit note of ${todo.title}` }));
+    fireEvent.change(screen.getByRole("textbox", { name: `Note for ${todo.title}` }), { target: { value: "Updated note" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(onNoteChange).toHaveBeenCalledWith("Updated note");
+});
+
+test("opens the add-note editor for an item without a note", () => {
+    renderTodo();
+    fireEvent.click(screen.getByRole("button", { name: `Add note to ${todo.title}` }));
+    expect(screen.getByRole("textbox", { name: `Note for ${todo.title}` })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save note" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel note" })).toBeInTheDocument();
+});
 
 test("expands and collapses subtasks and updates aria-expanded", () => {
     renderTodo();
@@ -39,7 +64,7 @@ test("shows subtask completion progress", () => {
 });
 
 test("checks, renames, and deletes subtasks through the change action", () => {
-    const onSubtaskChange = renderTodo();
+    const { onSubtaskChange } = renderTodo();
     fireEvent.click(screen.getByRole("button", { name: `Subtasks for ${todo.title}` }));
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Review roster" }));

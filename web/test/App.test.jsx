@@ -15,7 +15,7 @@ beforeEach(() => {
     api.listTodos.mockResolvedValue([active, done]);
     api.searchTodos.mockImplementation(async ({ q = "", status = "all", page = 1, pageSize = 10 } = {}) => {
         const all = await api.listTodos();
-        const filtered = all.filter((todo) => (!q || todo.title.toLowerCase().includes(q.toLowerCase())) && (status === "all" || todo.done === (status === "done")));
+        const filtered = all.filter((todo) => (!q || `${todo.title} ${todo.note || ""}`.toLowerCase().includes(q.toLowerCase())) && (status === "all" || todo.done === (status === "done")));
         return { items: filtered.slice((page - 1) * pageSize, page * pageSize), total: filtered.length, page, pageSize, pageCount: Math.ceil(filtered.length / pageSize) };
     });
     api.getTodoCount.mockResolvedValue(2);
@@ -297,6 +297,34 @@ test("submits the selected category and filters categorized todos", async () => 
     expect(screen.getAllByRole("option", { name: "Work" })).toHaveLength(2);
     expect(screen.getAllByRole("option", { name: "Home" })).toHaveLength(2);
     expect(screen.getAllByRole("option", { name: "Other" })).toHaveLength(2);
+});
+
+test("saves and clears a note through updateTodo and shows the returned todo", async () => {
+    const initial = { ...active, note: "" };
+    api.listTodos.mockResolvedValue([initial]);
+    api.updateTodo.mockImplementation(async (id, changes) => ({ ...initial, ...changes, id }));
+    render(<App />);
+    await screen.findByRole("button", { name: `Add note to ${active.title}` });
+    fireEvent.click(screen.getByRole("button", { name: `Add note to ${active.title}` }));
+    fireEvent.change(screen.getByRole("textbox", { name: `Note for ${active.title}` }), { target: { value: "Buy oat milk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(await screen.findByText("Buy oat milk")).toBeInTheDocument();
+    await waitFor(() => expect(api.updateTodo).toHaveBeenCalledWith(active.id, { note: "Buy oat milk" }));
+    fireEvent.click(screen.getByRole("button", { name: `Edit note of ${active.title}` }));
+    fireEvent.change(screen.getByRole("textbox", { name: `Note for ${active.title}` }), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    await waitFor(() => expect(api.updateTodo).toHaveBeenLastCalledWith(active.id, { note: "" }));
+    expect(screen.queryByText("Buy oat milk")).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: `Add note to ${active.title}` })).toBeInTheDocument();
+});
+
+test("searches to-do notes", async () => {
+    const withNote = { ...active, note: "Buy oat milk" };
+    api.listTodos.mockResolvedValue([withNote]);
+    render(<App />);
+    await screen.findByText("Buy oat milk");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), { target: { value: "oat" } });
+    expect(await screen.findByRole("checkbox", { name: active.title })).toBeInTheDocument();
 });
 
 test("toggles a to-do", async () => {
