@@ -126,6 +126,26 @@ test("toggles a to-do and updates its title", async (t) => {
     assert.deepEqual(await renamed.json(), { ...todo, done: true, title: "Finish the shift" });
 });
 
+test("creates and updates project assignments and filters by project", async (t) => {
+    const request = await start(t);
+    const projects = request.base.replace("/todos", "/projects");
+    const project = await (await fetch(projects, json("POST", { name: "Planning" }))).json();
+    const defaultTodo = await createTodo(request, "Default project");
+    assert.equal(defaultTodo.projectId, undefined);
+    const explicitNull = await request("", json("POST", { title: "No project", projectId: null }));
+    assert.equal((await explicitNull.json()).projectId, undefined);
+    const created = await request("", json("POST", { title: "Assigned", projectId: project.id }));
+    const assigned = await created.json();
+    assert.equal(assigned.projectId, project.id);
+    assert.equal((await request("", json("POST", { title: "Unknown", projectId: 999 }))).status, 400);
+    const todo = assigned;
+    assert.equal((await request(`/${todo.id}`, json("PATCH", { projectId: null }))).status, 200);
+    assert.equal((await request(`/${todo.id}`, json("PATCH", { projectId: project.id }))).status, 200);
+    assert.equal((await request(`/${todo.id}`, json("PATCH", { projectId: 999 }))).status, 400);
+    const filtered = await request(`?projectId=${project.id}`);
+    assert.deepEqual((await filtered.json()).map((item) => item.title), ["Assigned"]);
+});
+
 test("creates and updates categories while supporting uncategorized todos", async (t) => {
     const request = await start(t);
     const createdResponse = await request("", json("POST", { title, category: "Work" }));

@@ -216,11 +216,11 @@ export default function App() {
             {/* eslint-disable sonarjs/no-nested-functions */}
             <section aria-label="Projects">
                 <h2>Projects</h2>
-                <form onSubmit={(event) => { event.preventDefault(); const input = event.currentTarget.elements.projectName; runChange(async () => { const project = await api.createProject(input.value); setProjects((items) => [...items, project]); input.value = ""; }); }}>
+                <form onSubmit={(event) => { event.preventDefault(); const input = event.currentTarget.elements.projectName; void runChange(async () => { const project = await api.createProject(input.value); setProjects((items) => [...items, project]); input.value = ""; }); }}>
                     <label htmlFor="project-name">Project name</label><input id="project-name" name="projectName" required maxLength="50" disabled={disabled} />
                     <button type="submit" disabled={disabled}>Add project</button>
                 </form>
-                <ul>{projects.map((project) => <li key={project.id}>{project.name} <button type="button" disabled={disabled} onClick={() => { const name = window.prompt("Project name", project.name); if (name !== null) runChange(async () => { const updated = await api.updateProject(project.id, name); setProjects((items) => items.map((item) => item.id === updated.id ? updated : item)); }); }}>Rename</button> <button type="button" disabled={disabled} onClick={() => runChange(async () => { await api.deleteProject(project.id); setProjects((items) => items.filter((item) => item.id !== project.id)); setTodos((items) => items.map((todo) => todo.projectId === project.id ? { ...todo, projectId: null } : todo)); setProjectFilter("All"); })}>Delete</button></li>)}</ul>
+                <ul>{projects.map((project) => <li key={project.id}>{project.name} <button type="button" disabled={disabled} onClick={() => { const name = window.prompt("Project name", project.name); if (name !== null) void runChange(async () => { const updated = await api.updateProject(project.id, name); setProjects((items) => items.map((item) => item.id === updated.id ? updated : item)); }); }}>Rename</button> <button type="button" disabled={disabled} onClick={() => void runChange(async () => { await api.deleteProject(project.id); setProjects((items) => items.filter((item) => item.id !== project.id)); setTodos((items) => items.map((todo) => todo.projectId === project.id ? { ...todo, projectId: null } : todo)); setProjectFilter("All"); })}>Delete</button></li>)}</ul>
             </section>
             {/* eslint-enable sonarjs/no-nested-functions */}
             <TodoForm onAdd={add} disabled={disabled} projects={projects} />
