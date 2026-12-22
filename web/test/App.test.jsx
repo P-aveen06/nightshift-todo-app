@@ -30,6 +30,8 @@ test("displays and refreshes the total after adding and deleting a to-do", async
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByText("Total: 1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: `Delete ${todo.title}` }));
+    expect(screen.getByText(`Are you sure you want to delete ${todo.title}?`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
     expect(await screen.findByText("Total: 0")).toBeInTheDocument();
 });
 
@@ -43,6 +45,9 @@ test("removes a deleted to-do before the count refresh completes", async () => {
 
     const item = await screen.findByText(active.title);
     fireEvent.click(screen.getByRole("button", { name: `Delete ${active.title}` }));
+    expect(item).toBeInTheDocument();
+    expect(screen.getByText(`Are you sure you want to delete ${active.title}?`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
 
     await waitFor(() => expect(api.getTodoCount).toHaveBeenCalledTimes(2));
     expect(item).not.toBeInTheDocument();
@@ -51,12 +56,29 @@ test("removes a deleted to-do before the count refresh completes", async () => {
     resolveCount(1);
 });
 
+test("requires confirmation before deleting a to-do and styles Delete red", async () => {
+    render(<App />);
+    const item = await screen.findByText(active.title);
+    const deleteButton = screen.getByRole("button", { name: `Delete ${active.title}` });
+
+    expect(deleteButton).toHaveClass("delete-button");
+    fireEvent.click(deleteButton);
+    expect(screen.getByText(`Are you sure you want to delete ${active.title}?`)).toBeInTheDocument();
+    expect(item).toBeInTheDocument();
+    expect(api.deleteTodo).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+    await waitFor(() => expect(api.deleteTodo).toHaveBeenCalledWith(active.id));
+    expect(item).not.toBeInTheDocument();
+});
+
 test("keeps a to-do when its delete request fails", async () => {
     api.deleteTodo.mockRejectedValue(new Error("Delete request failed"));
     render(<App />);
 
     const item = await screen.findByText(active.title);
     fireEvent.click(screen.getByRole("button", { name: `Delete ${active.title}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Delete request failed");
     expect(item).toBeInTheDocument();

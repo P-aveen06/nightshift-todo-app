@@ -51,6 +51,12 @@ button:not(:disabled) {
     cursor: pointer;
 }
 
+.delete-button {
+    background: #b42318;
+    border-color: #ff8a80;
+    color: #fff;
+}
+
 button[aria-pressed="true"], button[type="submit"] {
     background: #b4cbff;
     color: #111a2d;
