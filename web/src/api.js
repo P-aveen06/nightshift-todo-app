@@ -1,4 +1,5 @@
 const endpoint = "/api/todos";
+const trashEndpoint = "/api/trash";
 
 async function request(path = "", options) {
     const response = await fetch(`${endpoint}${path}`, options);
@@ -19,16 +20,50 @@ function jsonOptions(method, body) {
     };
 }
 
+export function listActivity({ limit = 20, offset = 0, type } = {}) {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (type && type !== "All") params.set("type", type);
+    return fetch(`/api/activity?${params}`).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+    });
+}
+
+export function searchTodos(options = {}) {
+    const params = new URLSearchParams(Object.entries(options).map(([key, value]) => [key, String(value)]));
+    return request(`/search?${params}`);
+}
+
 export function listTodos() {
     return request();
 }
 
-export function createTodo(title) {
-    return request("", jsonOptions("POST", { title }));
+export function getTodoCount() {
+    return request("/count");
+}
+
+export function createTodo(title, category) {
+    return request("", jsonOptions("POST", { title, ...(category ? { category } : {}) }));
+}
+
+export function copyTodo(id) {
+    return request(`/${id}/copy`, jsonOptions("POST", {}));
 }
 
 export function updateTodo(id, changes) {
     return request(`/${id}`, jsonOptions("PATCH", changes));
+}
+
+export function createSubtask(todoId, title) {
+    return request(`/${todoId}/subtasks`, jsonOptions("POST", { title }));
+}
+
+export function updateSubtask(todoId, subtaskId, changes) {
+    return request(`/${todoId}/subtasks/${subtaskId}`, jsonOptions("PATCH", changes));
+}
+
+export function deleteSubtask(todoId, subtaskId) {
+    return request(`/${todoId}/subtasks/${subtaskId}`, { method: "DELETE" });
 }
 
 export function deleteTodo(id) {
@@ -37,4 +72,31 @@ export function deleteTodo(id) {
 
 export function clearCompletedTodos() {
     return request("?done=true", { method: "DELETE" });
+}
+
+export function listTrash() {
+    return fetch(trashEndpoint).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+    });
+}
+
+export function restoreTodo(id) {
+    return fetch(`${trashEndpoint}/${id}/restore`, jsonOptions("POST", {})).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+    });
+}
+
+export function permanentlyDeleteTodo(id) {
+    return fetch(`${trashEndpoint}/${id}`, { method: "DELETE" }).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+    });
+}
+
+export function emptyTrash() {
+    return fetch(trashEndpoint, { method: "DELETE" }).then(async (response) => {
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+    });
 }

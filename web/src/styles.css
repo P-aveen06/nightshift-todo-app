@@ -51,6 +51,12 @@ button:not(:disabled) {
     cursor: pointer;
 }
 
+.delete-button {
+    background: #b42318;
+    border-color: #ff8a80;
+    color: #fff;
+}
+
 button[aria-pressed="true"], button[type="submit"] {
     background: #b4cbff;
     color: #111a2d;
@@ -68,8 +74,18 @@ button[aria-pressed="true"], button[type="submit"] {
 
 .todo-list li {
     justify-content: space-between;
+    flex-wrap: wrap;
     padding-block: 0.65rem;
     border-bottom: 1px solid #38455e;
+}
+
+.todo-main {
+    min-width: 0;
+}
+
+.todo-note {
+    margin: 0.25rem 0 0 1.8rem;
+    overflow-wrap: anywhere;
 }
 
 .todo-title span {
