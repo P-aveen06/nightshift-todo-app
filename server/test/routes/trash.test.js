@@ -29,5 +29,10 @@ test("lists newest trash first, restores values, and permanently deletes or empt
     await call(`/todos/${first.id}`, { method: "DELETE" });
     assert.equal((await call("/trash", { method: "DELETE" })).status, 200);
     assert.deepEqual(await (await call("/trash")).json(), []);
-    assert.equal((await call("/trash/999/restore", { method: "POST" })).status, 404);
+    const missingRestore = await call("/trash/999/restore", { method: "POST" });
+    assert.equal(missingRestore.status, 404);
+    assert.deepEqual(await missingRestore.json(), { error: "Todo not found" });
+    const missingDelete = await call("/trash/999", { method: "DELETE" });
+    assert.equal(missingDelete.status, 404);
+    assert.deepEqual(await missingDelete.json(), { error: "Todo not found" });
 });

@@ -12,7 +12,9 @@ async function start(t) {
     }));
     await once(server, "listening");
     const base = `http://127.0.0.1:${server.address().port}/api/todos`;
-    return (path = "", options) => fetch(`${base}${path}`, options);
+    const call = (path = "", options) => fetch(`${base}${path}`, options);
+    call.base = base;
+    return call;
 }
 
 function json(method, body) {
@@ -149,6 +151,37 @@ test("deletes a to-do", async (t) => {
     assert.equal(await response.text(), "");
     const list = await request();
     assert.deepEqual(await list.json(), []);
+});
+
+test("restores and permanently deletes trashed items, including missing IDs", async (t) => {
+    const request = await start(t);
+    const first = await createTodo(request, "Restorable lantern inventory");
+    await request(`/${first.id}`, { method: "DELETE" });
+    const trashUrl = request.base.replace("/todos", "/trash");
+    assert.deepEqual(await (await fetch(`${trashUrl}/999/restore`, { method: "POST" })).json(), { error: "Todo not found" });
+    const restoredResponse = await fetch(`${trashUrl}/${first.id}/restore`, { method: "POST" });
+    assert.equal(restoredResponse.status, 200);
+    assert.equal((await restoredResponse.json()).title, first.title);
+    await request(`/${first.id}`, { method: "DELETE" });
+    assert.equal((await fetch(`${trashUrl}/999`, { method: "DELETE" })).status, 404);
+    assert.equal((await fetch(`${trashUrl}/${first.id}`, { method: "DELETE" })).status, 204);
+    const second = await createTodo(request, "Emptyable lantern inventory");
+    await request(`/${second.id}`, { method: "DELETE" });
+    assert.deepEqual(await (await fetch(trashUrl, { method: "DELETE" })).json(), { success: true, deleted: 1 });
+    assert.deepEqual(await (await fetch(trashUrl)).json(), []);
+});
+
+test("permanently deletes a trashed item without reusing its ID", async (t) => {
+    const request = await start(t);
+    const discarded = await createTodo(request, "Discarded orchard notes");
+    await request(`/${discarded.id}`, { method: "DELETE" });
+    const trashUrl = request.base.replace("/todos", "/trash");
+    assert.equal((await (await fetch(trashUrl)).json()).length, 1);
+    const deleted = await fetch(`${trashUrl}/${discarded.id}`, { method: "DELETE" });
+    assert.equal(deleted.status, 204);
+    assert.deepEqual(await (await fetch(trashUrl)).json(), []);
+    const next = await createTodo(request, "Replacement orchard notes");
+    assert.notEqual(next.id, discarded.id);
 });
 
 test("moves deleted and completed items into trash and preserves monotonic IDs", async (t) => {

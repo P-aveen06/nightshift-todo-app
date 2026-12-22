@@ -103,16 +103,37 @@ test("shows trash actions and restores immediately into the main list and total"
 });
 
 test("confirms before emptying trash", async () => {
-    api.listTrash.mockResolvedValue([{ ...active, id: 9 }]);
+    const trashed = { ...active, id: 9, title: "Retired checklist" };
+    api.listTrash.mockResolvedValue([trashed]);
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Trash (0)" }));
     const emptyButton = await screen.findByRole("button", { name: "Empty trash" });
+    expect(await screen.findByText(trashed.title)).toBeInTheDocument();
     await waitFor(() => expect(emptyButton).toBeEnabled());
     fireEvent.click(emptyButton);
     expect(confirm).toHaveBeenCalledWith("Empty trash permanently?");
     expect(api.emptyTrash).not.toHaveBeenCalled();
+    expect(screen.getByText(trashed.title)).toBeInTheDocument();
+    confirm.mockReturnValue(true);
+    fireEvent.click(emptyButton);
+    await waitFor(() => expect(api.emptyTrash).toHaveBeenCalledOnce());
+    expect(screen.queryByText(trashed.title)).not.toBeInTheDocument();
     confirm.mockRestore();
+});
+
+test("permanently deletes an item from the Trash view", async () => {
+    const trashed = { ...active, id: 12, title: "Archived inventory" };
+    api.listTrash.mockResolvedValue([trashed]);
+    api.permanentlyDeleteTodo.mockResolvedValue(undefined);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Trash (0)" }));
+    expect(await screen.findByText(trashed.title)).toBeInTheDocument();
+    const deleteButton = screen.getByRole("button", { name: "Delete forever" });
+    await waitFor(() => expect(deleteButton).toBeEnabled());
+    fireEvent.click(deleteButton);
+    await waitFor(() => expect(api.permanentlyDeleteTodo).toHaveBeenCalledWith(12));
+    expect(screen.queryByText(trashed.title)).not.toBeInTheDocument();
 });
 
 test("shows the activity empty state and loads more entries", async () => {
