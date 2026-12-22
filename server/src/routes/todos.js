@@ -66,8 +66,9 @@ export function createTodosRouter(store, activity) {
         const id = Number(request.params.id);
         const existing = store.list().find((todo) => todo.id === id);
         if (!existing) return response.status(404).json({ error: "Todo not found" });
+        const previous = { ...existing };
         const updated = store.update(id, changes);
-        recordUpdate(activity, existing, updated, changes);
+        recordUpdate(activity, previous, updated, changes);
         return response.json(updated);
     });
 
