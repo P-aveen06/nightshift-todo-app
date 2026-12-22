@@ -9,6 +9,34 @@ function recordUpdate(activity, existing, updated, changes) {
 export function createTodosRouter(store, activity) {
     const router = Router();
 
+    router.get("/search", (request, response) => {
+        const { q = "", status = "all", sort = "created", order = "desc", page = "1", pageSize = "10" } = request.query;
+        const invalid = (name, condition) => condition ? response.status(400).json({ error: name }) : null;
+        if (typeof q !== "string") return invalid("q", true);
+        if (invalid("status", !["all", "active", "done"].includes(status))) return;
+        if (invalid("sort", !["created", "title", "id", "due", "priority", "alphabetical"].includes(sort))) return;
+        if (invalid("order", !["asc", "desc"].includes(order))) return;
+        const numericPage = Number(page);
+        const numericPageSize = Number(pageSize);
+        if (!/^\\d+$/.test(String(page)) || numericPage < 1) return invalid("page", true);
+        if (!/^\\d+$/.test(String(pageSize)) || numericPageSize < 1 || numericPageSize > 100) return invalid("pageSize", true);
+        const sign = order === "asc" ? 1 : -1;
+        const filtered = store.list().filter((todo) => (status === "all" || todo.done === (status === "done")) && todo.title.toLocaleLowerCase().includes(q.toLocaleLowerCase()));
+        filtered.sort((a, b) => {
+            let compared = 0;
+            if (sort === "title" || sort === "alphabetical") compared = a.title.localeCompare(b.title);
+            if (sort === "created") compared = a.createdAt.localeCompare(b.createdAt);
+            if (sort === "due") compared = (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
+            if (sort === "priority") {
+                const rank = { high: 0, medium: 1, low: 2 };
+                compared = (rank[a.priority] ?? 3) - (rank[b.priority] ?? 3);
+            }
+            return (compared || a.id - b.id) * sign;
+        });
+        const total = filtered.length;
+        return response.json({ items: filtered.slice((numericPage - 1) * numericPageSize, numericPage * numericPageSize), total, activeTotal: store.list().filter((todo) => !todo.done).length, page: numericPage, pageSize: numericPageSize, pageCount: Math.ceil(total / numericPageSize) });
+    });
+
     router.get("/", (_request, response) => {
         response.json(store.list());
     });

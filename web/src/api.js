@@ -28,6 +28,11 @@ export function listActivity({ limit = 20, offset = 0, type } = {}) {
     });
 }
 
+export function searchTodos(options = {}) {
+    const params = new URLSearchParams(Object.entries(options).map(([key, value]) => [key, String(value)]));
+    return request(`/search?${params}`);
+}
+
 export function listTodos() {
     return request();
 }
