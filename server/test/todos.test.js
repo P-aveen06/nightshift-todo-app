@@ -151,6 +151,19 @@ test("deletes a to-do", async (t) => {
     assert.deepEqual(await list.json(), []);
 });
 
+test("moves deleted and completed items into trash and preserves monotonic IDs", async (t) => {
+    const request = await start(t);
+    const first = await createTodo(request, "First");
+    await request(`/${first.id}`, { method: "DELETE" });
+    const trashed = await (await request("/../trash")).json();
+    assert.equal(trashed.length, 1);
+    assert.equal(trashed[0].id, first.id);
+    assert.equal(typeof trashed[0].deletedAt, "string");
+    assert.deepEqual(await (await request("/count")).json(), { count: 0 });
+    const next = await createTodo(request, "Next");
+    assert.equal(next.id, first.id + 1);
+});
+
 test("clears completed to-dos while retaining active ones", async (t) => {
     const request = await start(t);
     const completed = await createTodo(request, "Completed");

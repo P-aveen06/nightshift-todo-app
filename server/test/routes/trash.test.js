@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { test } from "node:test";
+import { createApp } from "../../src/app.js";
+
+test("lists newest trash first, restores values, and permanently deletes or empties", async (t) => {
+    const server = createApp().listen(0, "127.0.0.1");
+    t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+    await once(server, "listening");
+    const base = `http://127.0.0.1:${server.address().port}/api`;
+    const call = (path, options) => fetch(`${base}${path}`, options);
+    const create = (title) => call("/todos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title }) });
+    const first = await (await create("First")).json();
+    const changed = await (await call(`/todos/${first.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ done: true }) })).json();
+    const second = await (await create("Second")).json();
+    await call(`/todos/${first.id}`, { method: "DELETE" });
+    await call(`/todos/${second.id}`, { method: "DELETE" });
+    const listing = await (await call("/trash")).json();
+    assert.deepEqual(listing.map((todo) => todo.title), ["Second", "First"]);
+    const restoredResponse = await call(`/trash/${first.id}/restore`, { method: "POST" });
+    assert.equal(restoredResponse.status, 200);
+    const restored = await restoredResponse.json();
+    assert.equal(restored.id, first.id);
+    assert.equal(restored.title, first.title);
+    assert.equal(restored.done, changed.done);
+    assert.equal(restored.createdAt, first.createdAt);
+    assert.equal((await call(`/trash/${second.id}`, { method: "DELETE" })).status, 204);
+    assert.equal((await call("/trash/999", { method: "DELETE" })).status, 404);
+    await call(`/todos/${first.id}`, { method: "DELETE" });
+    assert.equal((await call("/trash", { method: "DELETE" })).status, 200);
+    assert.deepEqual(await (await call("/trash")).json(), []);
+    assert.equal((await call("/trash/999/restore", { method: "POST" })).status, 404);
+});

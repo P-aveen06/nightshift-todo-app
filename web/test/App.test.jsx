@@ -87,6 +87,34 @@ test("filters activity and reports a refresh failure", async () => {
     expect(api.listActivity).toHaveBeenLastCalledWith({ limit: 20, offset: 0, type: "completed" });
 });
 
+test("shows trash actions and restores immediately into the main list and total", async () => {
+    const trashed = { ...active, id: 9, title: "Old task" };
+    api.listTrash.mockResolvedValue([trashed]);
+    api.restoreTodo.mockResolvedValue(trashed);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Trash (0)" }));
+    expect(await screen.findByRole("heading", { name: "Trash (1)" })).toBeInTheDocument();
+    const restoreButton = screen.getByRole("button", { name: "Restore" });
+    await waitFor(() => expect(restoreButton).toBeEnabled());
+    fireEvent.click(restoreButton);
+    expect(await screen.findByRole("checkbox", { name: "Old task" })).toBeInTheDocument();
+    expect(screen.getByText("Total: 3")).toBeInTheDocument();
+    expect(api.restoreTodo).toHaveBeenCalledWith(9);
+});
+
+test("confirms before emptying trash", async () => {
+    api.listTrash.mockResolvedValue([{ ...active, id: 9 }]);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Trash (0)" }));
+    const emptyButton = await screen.findByRole("button", { name: "Empty trash" });
+    await waitFor(() => expect(emptyButton).toBeEnabled());
+    fireEvent.click(emptyButton);
+    expect(confirm).toHaveBeenCalledWith("Empty trash permanently?");
+    expect(api.emptyTrash).not.toHaveBeenCalled();
+    confirm.mockRestore();
+});
+
 test("shows the activity empty state and loads more entries", async () => {
     api.listActivity.mockResolvedValueOnce({ items: [], total: 0 })
         .mockResolvedValueOnce({ items: [{ id: 1, type: "created", title: "First" }], total: 2 })

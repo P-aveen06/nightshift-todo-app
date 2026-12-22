@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createSubtask, createTodo, deleteSubtask, deleteTodo, getTodoCount, listActivity, listTodos, searchTodos, updateSubtask, updateTodo } from "../src/api.js";
+import { createSubtask, createTodo, deleteSubtask, deleteTodo, emptyTrash, getTodoCount, listActivity, listTodos, listTrash, permanentlyDeleteTodo, restoreTodo, searchTodos, updateSubtask, updateTodo } from "../src/api.js";
 
 const endpoint = "/api/todos";
 
@@ -91,6 +91,17 @@ test("listActivity includes a requested type in its query", async () => {
 test("listActivity rejects when the API response is not OK", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Activity unavailable" }, { status: 500 })));
     await expect(listActivity()).rejects.toThrow("Activity unavailable");
+});
+
+test("calls trash listing, restore, permanent delete, and empty endpoints", async () => {
+    const todo = { id: 1, title: "Old", done: false };
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json([todo])).mockResolvedValueOnce(Response.json(todo)).mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(Response.json({ success: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(listTrash()).resolves.toEqual([todo]);
+    await expect(restoreTodo(1)).resolves.toEqual(todo);
+    await expect(permanentlyDeleteTodo(1)).resolves.toBeUndefined();
+    await expect(emptyTrash()).resolves.toEqual({ success: true });
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(["/api/trash", "/api/trash/1/restore", "/api/trash/1", "/api/trash"]);
 });
 
 test("reports a JSON API error", async () => {
